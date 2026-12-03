@@ -1,0 +1,3378 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>profil_saya.tsx — Cyberpunk VS Code IDE</title>
+    <!-- Tailwind CSS untuk susun atur responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono & Orbitron untuk estetika kod & cyberpunk -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Orbitron:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font Awesome untuk ikon VS Code & Siber -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --bg-void: #05050a;
+        --bg-panel: #0a0b12;
+        --bg-editor: #0d0f1a;
+        --bg-tab-inactive: #080910;
+        --border-neon: #1e2235;
+        --cyan: #00f3ff;
+        --magenta: #ff0055;
+        --yellow: #fcee0a;
+        --green: #00ff9d;
+        --purple: #bd00ff;
+        --text-main: #e2e8f0;
+        --text-muted: #64748b;
+      }
+
+      * {
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: var(--cyan) var(--bg-panel);
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--bg-panel);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(0, 243, 255, 0.4);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--cyan);
+      }
+
+      body {
+        background-color: var(--bg-void);
+        color: var(--text-main);
+        font-family: "JetBrains Mono", monospace;
+        overflow-x: hidden;
+        margin: 0;
+        padding: 0;
+      }
+
+      .font-cyber {
+        font-family: "Orbitron", sans-serif;
+      }
+
+      /* Kesan Garis Imbasan (Scanlines) */
+      .scanlines::before {
+        content: " ";
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background:
+          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+          linear-gradient(
+            90deg,
+            rgba(255, 0, 0, 0.03),
+            rgba(0, 255, 0, 0.01),
+            rgba(0, 0, 255, 0.03)
+          );
+        z-index: 9998;
+        background-size:
+          100% 3px,
+          6px 100%;
+        pointer-events: none;
+      }
+
+      /* Bingkai Avatar Holografik Cyberpunk */
+      .cyber-avatar-frame {
+        position: relative;
+        clip-path: polygon(
+          0 15px,
+          15px 0,
+          calc(100% - 15px) 0,
+          100% 15px,
+          100% calc(100% - 15px),
+          calc(100% - 15px) 100%,
+          15px 100%,
+          0 calc(100% - 15px)
+        );
+        background: linear-gradient(
+          135deg,
+          var(--cyan),
+          var(--magenta),
+          var(--yellow)
+        );
+        padding: 3px;
+        box-shadow: 0 0 25px rgba(0, 243, 255, 0.35);
+        transition:
+          transform 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+
+      .cyber-avatar-frame:hover {
+        box-shadow: 0 0 35px rgba(255, 0, 85, 0.6);
+        transform: scale(1.02);
+      }
+
+      .cyber-avatar-inner {
+        clip-path: polygon(
+          0 14px,
+          14px 0,
+          calc(100% - 14px) 0,
+          100% 14px,
+          100% calc(100% - 14px),
+          calc(100% - 14px) 100%,
+          14px 100%,
+          0 calc(100% - 14px)
+        );
+        background: #090b14;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Kesan Glitch pada Teks & Gambar */
+      @keyframes glitch-anim {
+        0% {
+          transform: translate(0);
+        }
+        20% {
+          transform: translate(-3px, 2px);
+          filter: hue-rotate(90deg);
+        }
+        40% {
+          transform: translate(-2px, -2px);
+        }
+        60% {
+          transform: translate(3px, 1px);
+          filter: hue-rotate(-90deg);
+        }
+        80% {
+          transform: translate(2px, -1px);
+        }
+        100% {
+          transform: translate(0);
+          filter: hue-rotate(0deg);
+        }
+      }
+
+      .glitch-active .glitch-target:hover,
+      .force-glitch {
+        animation: glitch-anim 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both
+          infinite;
+      }
+
+      .neon-text-cyan {
+        color: var(--cyan);
+        text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+      }
+
+      .neon-text-magenta {
+        color: var(--magenta);
+        text-shadow: 0 0 8px rgba(255, 0, 85, 0.6);
+      }
+
+      .neon-text-yellow {
+        color: var(--yellow);
+        text-shadow: 0 0 8px rgba(252, 238, 10, 0.5);
+      }
+
+      .cyber-btn {
+        position: relative;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 10px) 0,
+          100% 10px,
+          100% 100%,
+          10px 100%,
+          0 calc(100% - 10px)
+        );
+        transition: all 0.2s ease;
+      }
+
+      .cyber-btn:hover {
+        filter: brightness(1.2);
+        transform: translateY(-1px);
+      }
+
+      /* Tab VS Code Aktif */
+      .vscode-tab {
+        border-right: 1px solid var(--border-neon);
+        border-top: 2px solid transparent;
+        background-color: var(--bg-tab-inactive);
+        transition: all 0.15s ease;
+      }
+      .vscode-tab.active {
+        background-color: var(--bg-editor);
+        border-top: 2px solid var(--cyan);
+        color: #ffffff;
+      }
+
+      /* Activity Bar VS Code */
+      .activity-icon {
+        border-left: 2px solid transparent;
+        color: var(--text-muted);
+        transition: all 0.2s;
+      }
+      .activity-icon:hover,
+      .activity-icon.active {
+        color: var(--cyan);
+        border-left-color: var(--cyan);
+        background: rgba(0, 243, 255, 0.06);
+      }
+
+      /* Pewarnaan Sintaks Kod */
+      .syn-key {
+        color: #00f3ff;
+      }
+      .syn-str {
+        color: #fcee0a;
+      }
+      .syn-num {
+        color: #ff0055;
+      }
+      .syn-bool {
+        color: #bd00ff;
+      }
+      .syn-com {
+        color: #546e7a;
+        font-style: italic;
+      }
+      .syn-func {
+        color: #00ff9d;
+      }
+      .syn-tag {
+        color: #ff0055;
+      }
+
+      /* Cahaya Kursor Tetikus Halus */
+      #cursor-glow {
+        position: fixed;
+        width: 320px;
+        height: 320px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(0, 243, 255, 0.08) 0%,
+          rgba(255, 0, 85, 0.03) 45%,
+          transparent 70%
+        );
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        transition: opacity 0.3s;
+      }
+    </style>
+  </head>
+  <body
+    class="scanlines glitch-active min-h-screen flex flex-col select-none sm:select-auto"
+  >
+    <!-- Cahaya Kursor Interaktif -->
+    <div id="cursor-glow" class="hidden md:block"></div>
+
+    <!-- =====================================================================
+         1. BAR TAJUK ATAS VS CODE (TOP TITLE BAR)
+    ====================================================================== -->
+    <header
+      class="h-9 bg-[#07080e] border-b border-[#1e2235] flex items-center justify-between px-3 text-xs z-20 shrink-0"
+    >
+      <div class="flex items-center space-x-3">
+        <!-- Butang Kawalan Tetingkap macOS/Cyber -->
+        <div class="flex items-center space-x-1.5">
+          <span
+            class="w-3 h-3 rounded-full bg-[#ff0055] inline-block shadow-[0_0_6px_#ff0055]"
+          ></span>
+          <span
+            class="w-3 h-3 rounded-full bg-[#fcee0a] inline-block shadow-[0_0_6px_#fcee0a]"
+          ></span>
+          <span
+            class="w-3 h-3 rounded-full bg-[#00ff9d] inline-block shadow-[0_0_6px_#00ff9d]"
+          ></span>
+        </div>
+        <!-- Butang Toggle Sidebar untuk Mudah Alih -->
+        <button
+          id="mobile-sidebar-btn"
+          class="md:hidden text-cyan-400 hover:text-white px-1.5 py-0.5 border border-cyan-500/30 rounded"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="hidden sm:flex items-center space-x-3 text-slate-400">
+          <span class="text-cyan-400 font-bold"
+            ><i class="fas fa-terminal mr-1"></i>CYBER-CODE</span
+          >
+          <span class="hover:text-white cursor-pointer">Fail</span>
+          <span class="hover:text-white cursor-pointer">Sunting</span>
+          <span class="hover:text-white cursor-pointer">Paparan</span>
+          <span
+            class="hover:text-white cursor-pointer"
+            onclick="toggleTerminal()"
+            >Terminal</span
+          >
+        </div>
+      </div>
+
+      <!-- Bar Carian / Tajuk Fail Tengah -->
+      <div
+        class="bg-[#0d101d] border border-[#1e2235] px-4 py-1 rounded text-slate-300 flex items-center space-x-2 max-w-[220px] sm:max-w-md truncate"
+      >
+        <i class="fas fa-shield-halved text-[#00f3ff] text-[10px]"></i>
+        <span id="window-title-text" class="truncate"
+          >profil_saya.json — Cyber-IDE v2077</span
+        >
+      </div>
+
+      <!-- Butang Pantas Edit Profil -->
+      <div class="flex items-center space-x-2">
+        <button
+          onclick="openEditModal()"
+          class="bg-[#00f3ff]/10 hover:bg-[#00f3ff]/25 text-[#00f3ff] border border-[#00f3ff]/50 px-2.5 py-0.5 rounded text-[11px] font-semibold transition flex items-center gap-1"
+        >
+          <i class="fas fa-user-pen"></i>
+          <span class="hidden sm:inline">Edit Profil</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         2. RUANG KERJA UTAMA VS CODE (ACTIVITY BAR + SIDEBAR + EDITOR)
+    ====================================================================== -->
+    <div class="flex-1 flex overflow-hidden relative z-10">
+      <!-- A. ACTIVITY BAR (KIRI SEKALI) -->
+      <aside
+        class="w-12 bg-[#07080e] border-r border-[#1e2235] flex flex-col items-center justify-between py-2 shrink-0 z-30"
+      >
+        <div class="flex flex-col space-y-2 w-full">
+          <button
+            onclick="toggleSidebar('explorer')"
+            id="act-explorer"
+            class="activity-icon active w-full py-3 flex justify-center items-center relative"
+            title="Penjelajah Fail (Explorer)"
+          >
+            <i class="far fa-copy text-lg"></i>
+          </button>
+          <button
+            onclick="openEditModal()"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Kemaskini Maklumat & Gambar"
+          >
+            <i class="fas fa-id-card-clip text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('projek.tsx')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Repositori Projek"
+          >
+            <i class="fas fa-code-branch text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('kemahiran.ts')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Modul Kemahiran"
+          >
+            <i class="fas fa-microchip text-lg"></i>
+          </button>
+          <button
+            onclick="toggleTerminal()"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Buka/Tutup Terminal"
+          >
+            <i class="fas fa-terminal text-lg"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col space-y-2 w-full">
+          <button
+            onclick="triggerGlitchBurst()"
+            class="activity-icon w-full py-3 flex justify-center items-center text-pink-500 hover:text-pink-400"
+            title="Aktifkan Mod Glitch"
+          >
+            <i class="fas fa-bolt text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('hubungi.sh')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Hubungi Saya"
+          >
+            <i class="fas fa-satellite-dish text-lg"></i>
+          </button>
+        </div>
+      </aside>
+
+      <!-- B. SIDEBAR PENJELAJAH FAIL (FILE EXPLORER) -->
+      <aside
+        id="sidebar-explorer"
+        class="w-60 bg-[#0a0b12] border-r border-[#1e2235] flex flex-col shrink-0 transition-all duration-200 absolute md:relative inset-y-0 left-12 md:left-0 z-20 hidden md:flex"
+      >
+        <div
+          class="px-4 py-2.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase flex justify-between items-center border-b border-[#1e2235]"
+        >
+          <span>PENJELAJAH FAIL</span>
+          <span class="text-[10px] text-[#00f3ff]">CYBER-OS</span>
+        </div>
+
+        <!-- Folder Projek -->
+        <div class="p-2 text-xs">
+          <div
+            class="flex items-center space-x-1.5 text-slate-300 font-bold py-1 px-1 cursor-pointer"
+          >
+            <i class="fas fa-chevron-down text-[10px] text-cyan-400"></i>
+            <i class="fas fa-folder-open text-yellow-400"></i>
+            <span>IDENTITI-PEMBANGUN</span>
+          </div>
+
+          <!-- Senarai Fail -->
+          <ul class="mt-1 space-y-0.5 pl-3">
+            <li>
+              <button
+                onclick="switchTab('profil_saya.json')"
+                data-file="profil_saya.json"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 bg-[#00f3ff]/10 text-cyan-300 border-l-2 border-[#00f3ff]"
+              >
+                <i class="fas fa-brackets-curly text-yellow-400 text-xs"></i>
+                <span>profil_saya.json</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('kemahiran.ts')"
+                data-file="kemahiran.ts"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fas fa-file-code text-cyan-400 text-xs"></i>
+                <span>kemahiran.ts</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('projek.tsx')"
+                data-file="projek.tsx"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fab fa-react text-pink-500 text-xs"></i>
+                <span>projek.tsx</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('hubungi.sh')"
+                data-file="hubungi.sh"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fas fa-terminal text-emerald-400 text-xs"></i>
+                <span>hubungi.sh</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Panel Status Sistem Mini dalam Sidebar -->
+        <div
+          class="mt-auto p-3 border-t border-[#1e2235] bg-[#07080e]/70 text-[11px]"
+        >
+          <div class="flex justify-between text-slate-400 mb-1">
+            <span>STATUS RANGKAIAN</span>
+            <span class="text-emerald-400 font-bold">● AKTIF</span>
+          </div>
+          <div
+            class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-2"
+          >
+            <div
+              class="bg-gradient-to-r from-[#00f3ff] to-[#ff0055] h-full w-[88%]"
+            ></div>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">
+            Klik <span class="text-cyan-400">"Muat Naik Gambar"</span> pada kad
+            profil untuk menukar foto anda secara langsung.
+          </p>
+        </div>
+      </aside>
+
+      <!-- C. KAWASAN EDITOR UTAMA & TERMINAL -->
+      <main class="flex-1 flex flex-col bg-[#0d0f1a] overflow-hidden relative">
+        <!-- Bar Tab Fail VS Code -->
+        <div
+          class="h-9 bg-[#080910] border-b border-[#1e2235] flex items-center overflow-x-auto shrink-0"
+        >
+          <button
+            onclick="switchTab('profil_saya.json')"
+            data-tab="profil_saya.json"
+            class="vscode-tab active h-full px-4 flex items-center space-x-2 text-xs shrink-0"
+          >
+            <i class="fas fa-code text-yellow-400"></i>
+            <span>profil_saya.json</span>
+            <span class="text-[10px] text-slate-500 hover:text-white ml-2"
+              >●</span
+            >
+          </button>
+          <button
+            onclick="switchTab('kemahiran.ts')"
+            data-tab="kemahiran.ts"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fas fa-file-code text-cyan-400"></i>
+            <span>kemahiran.ts</span>
+          </button>
+          <button
+            onclick="switchTab('projek.tsx')"
+            data-tab="projek.tsx"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fab fa-react text-pink-500"></i>
+            <span>projek.tsx</span>
+          </button>
+          <button
+            onclick="switchTab('hubungi.sh')"
+            data-tab="hubungi.sh"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fas fa-terminal text-emerald-400"></i>
+            <span>hubungi.sh</span>
+          </button>
+        </div>
+
+        <!-- Breadcrumb Path -->
+        <div
+          class="h-6 bg-[#0d0f1a] border-b border-[#1e2235]/60 px-4 flex items-center space-x-2 text-[11px] text-slate-500 shrink-0"
+        >
+          <span>identiti-pembangun</span>
+          <i class="fas fa-chevron-right text-[9px]"></i>
+          <span id="breadcrumb-file" class="text-cyan-400"
+            >profil_saya.json</span
+          >
+        </div>
+
+        <!-- KANDUNGAN EDITOR (BOLEH SKROL) -->
+        <div
+          id="editor-scroll-area"
+          class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 relative"
+        >
+          <!-- =========================================================
+                     PAPARAN 1: profil_saya.json (PROFIL UTAMA + GAMBAR + KOD)
+                ========================================================== -->
+          <section
+            id="view-profil_saya.json"
+            class="tab-view space-y-6 max-w-5xl mx-auto"
+          >
+            <!-- KAD IDENTITI SIBER (HOLOGRAPHIC PROFILE CARD) -->
+            <div
+              class="bg-[#090b14] border border-[#00f3ff]/40 rounded-lg p-5 sm:p-6 shadow-[0_0_30px_rgba(0,243,255,0.08)] relative overflow-hidden"
+            >
+              <!-- Jalur Hiasan Sudut -->
+              <div
+                class="absolute top-0 right-0 bg-[#ff0055] text-white text-[10px] font-bold px-3 py-0.5 tracking-widest uppercase"
+              >
+                ID SIBER // TAHAP AKSES: ROOT
+              </div>
+
+              <div
+                class="flex flex-col md:flex-row items-center md:items-start gap-6"
+              >
+                <!-- BAHAGIAN GAMBAR PROFIL & MUAT NAIK -->
+                <div class="flex flex-col items-center shrink-0">
+                  <div
+                    class="cyber-avatar-frame w-40 h-40 sm:w-44 sm:h-44 glitch-target"
+                  >
+                    <div
+                      class="cyber-avatar-inner w-full h-full flex items-center justify-center"
+                    >
+                      <!-- Gambar Profil (Default SVG Cyber Avatar atau Gambar Muat Naik) -->
+                      <img
+                        id="profile-image"
+                        src=""
+                        alt="Gambar Profil Siber"
+                        class="w-full h-full object-cover hidden"
+                      />
+
+                      <!-- Avatar SVG Default Cyberpunk -->
+                      <svg
+                        id="default-cyber-avatar"
+                        viewBox="0 0 200 200"
+                        class="w-full h-full bg-[#070a14]"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="cyberGrad"
+                            x1="0%"
+                            y1="0%"
+                            x2="100%"
+                            y2="100%"
+                          >
+                            <stop offset="0%" stop-color="#00f3ff" />
+                            <stop offset="50%" stop-color="#bd00ff" />
+                            <stop offset="100%" stop-color="#ff0055" />
+                          </linearGradient>
+                        </defs>
+                        <!-- Grid Latar -->
+                        <path
+                          d="M0 40 H200 M0 80 H200 M0 120 H200 M0 160 H200 M40 0 V200 M80 0 V200 M120 0 V200 M160 0 V200"
+                          stroke="#00f3ff"
+                          stroke-opacity="0.12"
+                          stroke-width="1"
+                        />
+                        <!-- Siluet Bahu & Jaket Cyber -->
+                        <path
+                          d="M30 200 C35 155, 65 145, 100 145 C135 145, 165 155, 170 200 Z"
+                          fill="#11162b"
+                          stroke="#00f3ff"
+                          stroke-width="2"
+                        />
+                        <path
+                          d="M65 148 L100 185 L135 148"
+                          fill="none"
+                          stroke="#ff0055"
+                          stroke-width="2.5"
+                        />
+                        <!-- Kepala / Topeng Siber -->
+                        <rect
+                          x="64"
+                          y="45"
+                          width="72"
+                          height="86"
+                          rx="22"
+                          fill="#0d1224"
+                          stroke="url(#cyberGrad)"
+                          stroke-width="3"
+                        />
+                        <!-- Visor Neon -->
+                        <rect
+                          x="70"
+                          y="72"
+                          width="60"
+                          height="18"
+                          rx="4"
+                          fill="#00f3ff"
+                          fill-opacity="0.85"
+                        />
+                        <line
+                          x1="75"
+                          y1="81"
+                          x2="125"
+                          y2="81"
+                          stroke="#05050a"
+                          stroke-width="2"
+                        />
+                        <!-- Antena / Telinga Siber -->
+                        <rect
+                          x="54"
+                          y="68"
+                          width="8"
+                          height="32"
+                          rx="2"
+                          fill="#ff0055"
+                        />
+                        <rect
+                          x="138"
+                          y="68"
+                          width="8"
+                          height="32"
+                          rx="2"
+                          fill="#ff0055"
+                        />
+                        <line
+                          x1="142"
+                          y1="68"
+                          x2="142"
+                          y2="40"
+                          stroke="#fcee0a"
+                          stroke-width="2"
+                        />
+                        <circle cx="142" cy="38" r="3" fill="#fcee0a" />
+                        <!-- Teks HUD -->
+                        <text
+                          x="100"
+                          y="116"
+                          font-family="monospace"
+                          font-size="9"
+                          fill="#00f3ff"
+                          text-anchor="middle"
+                        >
+                          SYS.DEV_01
+                        </text>
+                      </svg>
+
+                      <!-- Lencana Status Online -->
+                      <div
+                        class="absolute bottom-2 right-2 bg-[#05050a]/90 border border-emerald-400 px-2 py-0.5 rounded text-[10px] text-emerald-400 flex items-center gap-1"
+                      >
+                        <span
+                          class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
+                        ></span>
+                        <span>ONLINE</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Input Fail Tersembunyi + Butang Muat Naik Gambar -->
+                  <input
+                    type="file"
+                    id="photo-upload-input"
+                    accept="image/*"
+                    class="hidden"
+                  />
+                  <div class="mt-3 flex gap-2">
+                    <button
+                      onclick="
+                        document.getElementById('photo-upload-input').click()
+                      "
+                      class="cyber-btn bg-[#00f3ff] text-[#05050a] font-bold text-xs px-3.5 py-2 flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,243,255,0.4)]"
+                    >
+                      <i class="fas fa-camera"></i>
+                      <span>Muat Naik Gambar</span>
+                    </button>
+                    <button
+                      onclick="resetDefaultAvatar()"
+                      title="Set Semula Avatar"
+                      class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-2.5 py-2 rounded text-xs"
+                    >
+                      <i class="fas fa-rotate-left"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- MAKLUMAT IDENTITI PEMBANGUN -->
+                <div class="flex-1 text-center md:text-left space-y-3">
+                  <div
+                    class="inline-block bg-[#fcee0a]/10 border border-[#fcee0a]/40 text-[#fcee0a] text-[11px] px-2.5 py-0.5 rounded"
+                  >
+                    <i class="fas fa-bolt mr-1"></i>
+                    <span id="display-handle">@cyber_dev_my</span>
+                  </div>
+
+                  <h1
+                    id="display-name"
+                    class="font-cyber text-2xl sm:text-3xl font-black tracking-wide text-white glitch-target"
+                  >
+                    ARIF HAKIMI
+                  </h1>
+
+                  <p
+                    id="display-role"
+                    class="text-sm sm:text-base font-semibold neon-text-cyan"
+                  >
+                    Full-Stack Web Developer // Arkitek UI Cyberpunk
+                  </p>
+
+                  <p
+                    id="display-bio"
+                    class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl"
+                  >
+                    Membina aplikasi web moden yang pantas, interaktif, dan
+                    berestetika futuristik. Pakar dalam menggabungkan seni reka
+                    bentuk antaramuka siber dengan kejuruteraan kod yang bersih.
+                  </p>
+
+                  <!-- Meta Info (Lokasi, Pengalaman, Status) -->
+                  <div
+                    class="pt-2 flex flex-wrap justify-center md:justify-start gap-3 text-xs"
+                  >
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-slate-300"
+                    >
+                      <i class="fas fa-location-dot text-[#ff0055]"></i>
+                      <span id="display-location">Kuala Lumpur, Malaysia</span>
+                    </span>
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-slate-300"
+                    >
+                      <i class="fas fa-code text-[#00f3ff]"></i>
+                      <span id="display-exp">4+ Tahun Pengalaman</span>
+                    </span>
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-emerald-400"
+                    >
+                      <i class="fas fa-circle-check"></i>
+                      <span>Sedia Untuk Projek</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAPARAN KOD JSON BERWARNA (VS CODE CODE BLOCK) -->
+            <div
+              class="bg-[#080a12] border border-[#1e2235] rounded-lg overflow-hidden"
+            >
+              <div
+                class="bg-[#0c0f1c] px-4 py-2 border-b border-[#1e2235] flex justify-between items-center text-xs"
+              >
+                <span class="text-slate-400"
+                  ><i class="fas fa-file-code text-yellow-400 mr-1.5"></i
+                  >Struktur Data Profil (JSON Langsung)</span
+                >
+                <button
+                  onclick="copyProfileJson()"
+                  class="text-cyan-400 hover:text-white text-[11px] flex items-center gap-1"
+                >
+                  <i class="far fa-copy"></i>
+                  <span id="copy-json-text">Salin Kod</span>
+                </button>
+              </div>
+              <div class="p-4 overflow-x-auto text-xs sm:text-sm leading-6">
+                <pre id="json-code-viewer" class="font-mono"></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 2: kemahiran.ts (KEMAHIRAN TEKNIKAL & MODUL SIBER)
+                ========================================================== -->
+          <section
+            id="view-kemahiran.ts"
+            class="tab-view hidden space-y-6 max-w-5xl mx-auto"
+          >
+            <div class="border-l-4 border-[#00f3ff] pl-4">
+              <h2 class="font-cyber text-xl font-bold text-white">
+                MODUL_KEMAHIRAN.TS
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                // Diagnostik keupayaan teknikal dan timbunan teknologi utama
+              </p>
+            </div>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 gap-5"
+              id="skills-container"
+            >
+              <!-- Dijana secara dinamik oleh JavaScript -->
+            </div>
+
+            <!-- Blok Kod TypeScript -->
+            <div
+              class="bg-[#080a12] border border-[#1e2235] rounded-lg p-4 text-xs leading-6 overflow-x-auto"
+            >
+              <div class="syn-com">
+                // Eksport konfigurasi kemahiran untuk sistem utama
+              </div>
+              <div>
+                <span class="syn-bool">export const</span>
+                <span class="syn-key">terokaTeknologi</span> = ()
+                <span class="syn-func">=></span> {
+              </div>
+              <div class="pl-4">
+                <span class="syn-bool">return</span> [<span class="syn-str"
+                  >"HTML5"</span
+                >, <span class="syn-str">"CSS3/Tailwind"</span>,
+                <span class="syn-str">"JavaScript ES6+"</span>,
+                <span class="syn-str">"React"</span>,
+                <span class="syn-str">"Node.js"</span>,
+                <span class="syn-str">"UI/UX Cyber"</span>];
+              </div>
+              <div>};</div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 3: projek.tsx (GALERI PROJEK FUTURISTIK)
+                ========================================================== -->
+          <section
+            id="view-projek.tsx"
+            class="tab-view hidden space-y-6 max-w-5xl mx-auto"
+          >
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-l-4 border-[#ff0055] pl-4"
+            >
+              <div>
+                <h2 class="font-cyber text-xl font-bold text-white">
+                  ARKIB_PROJEK.TSX
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">
+                  // Kompilasi sistem & aplikasi yang telah dibangunkan
+                </p>
+              </div>
+              <span
+                class="text-xs bg-[#ff0055]/15 text-[#ff0055] border border-[#ff0055]/40 px-3 py-1 rounded self-start"
+              >
+                3 Binaan Aktif
+              </span>
+            </div>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-3 gap-5"
+              id="projects-container"
+            >
+              <!-- Dijana secara dinamik oleh JavaScript -->
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 4: hubungi.sh (BORANG TERMINAL & PAUTAN SOSIAL)
+                ========================================================== -->
+          <section
+            id="view-hubungi.sh"
+            class="tab-view hidden space-y-6 max-w-4xl mx-auto"
+          >
+            <div class="border-l-4 border-emerald-400 pl-4">
+              <h2 class="font-cyber text-xl font-bold text-white">
+                SALURAN_KOMUNIKASI.SH
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                // Hantar transmisi mesej terus ke pelayan peribadi saya
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+              <!-- Borang Penghantaran Mesej -->
+              <form
+                id="contact-form"
+                class="md:col-span-3 bg-[#080a12] border border-[#1e2235] p-5 rounded-lg space-y-4"
+              >
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >NAMA_PENGIRIM *</label
+                  >
+                  <input
+                    type="text"
+                    id="sender-name"
+                    required
+                    placeholder="Masukkan nama atau kod panggilan..."
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >ALAMAT_EMEL *</label
+                  >
+                  <input
+                    type="email"
+                    id="sender-email"
+                    required
+                    placeholder="nama@domain.com"
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >KANDUNGAN_TRANSMISI *</label
+                  >
+                  <textarea
+                    id="sender-msg"
+                    rows="4"
+                    required
+                    placeholder="Tulis mesej atau tawaran kolaborasi anda di sini..."
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  ></textarea>
+                </div>
+                <button
+                  type="submit"
+                  class="cyber-btn w-full bg-gradient-to-r from-[#00f3ff] to-[#00b8d4] text-[#05050a] font-bold py-2.5 text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,243,255,0.3)]"
+                >
+                  <i class="fas fa-paper-plane mr-1.5"></i> Hantar Transmisi
+                  Enkripsi
+                </button>
+                <div
+                  id="contact-feedback"
+                  class="hidden text-xs p-2.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300"
+                ></div>
+              </form>
+
+              <!-- Pautan Rangkaian Sosial -->
+              <div
+                class="md:col-span-2 bg-[#080a12] border border-[#1e2235] p-5 rounded-lg flex flex-col justify-between space-y-4"
+              >
+                <div class="space-y-3">
+                  <h3
+                    class="text-xs font-bold text-yellow-400 uppercase tracking-wider"
+                  >
+                    NOD RANGKAIAN SOSIAL
+                  </h3>
+                  <a
+                    href="#github"
+                    onclick="
+                      logToTerminal('Membuka pautan GitHub...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-cyan-400 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-github text-base text-white"></i>
+                      GitHub</span
+                    >
+                    <span class="text-slate-500">@cyber-dev</span>
+                  </a>
+                  <a
+                    href="#linkedin"
+                    onclick="
+                      logToTerminal('Membuka pautan LinkedIn...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-cyan-400 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-linkedin text-base text-[#00f3ff]"></i>
+                      LinkedIn</span
+                    >
+                    <span class="text-slate-500">/in/cyberdev</span>
+                  </a>
+                  <a
+                    href="#instagram"
+                    onclick="
+                      logToTerminal('Membuka pautan Instagram...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-pink-500 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-instagram text-base text-[#ff0055]"></i>
+                      Instagram</span
+                    >
+                    <span class="text-slate-500">@cyber.ui</span>
+                  </a>
+                </div>
+
+                <div
+                  class="p-3 rounded bg-[#0d101d] border border-dashed border-slate-700 text-[11px] text-slate-400"
+                >
+                  <span class="text-yellow-400 font-bold">TIP TERMINAL:</span>
+                  Taip <code class="text-cyan-400">help</code> pada terminal di
+                  bawah untuk arahan interaktif.
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- =====================================================================
+                 3. PANEL TERMINAL INTERAKTIF VS CODE (BAWAH EDITOR)
+            ====================================================================== -->
+        <div
+          id="terminal-panel"
+          class="h-44 bg-[#07080e] border-t border-[#1e2235] flex flex-col shrink-0 transition-all duration-200"
+        >
+          <!-- Header Terminal -->
+          <div
+            class="h-7 px-4 border-b border-[#1e2235] flex items-center justify-between text-[11px]"
+          >
+            <div class="flex items-center space-x-4">
+              <span
+                class="text-cyan-400 border-b border-cyan-400 py-1 font-semibold"
+                >TERMINAL</span
+              >
+              <span class="text-slate-500 hidden sm:inline">OUTPUT</span>
+              <span class="text-slate-500 hidden sm:inline"
+                >KONSOL NYAHPEPIJAT</span
+              >
+            </div>
+            <div class="flex items-center space-x-2 text-slate-400">
+              <span class="text-[10px] text-slate-500">bash — cyber-zsh</span>
+              <button
+                onclick="toggleTerminal()"
+                class="hover:text-white px-1"
+                title="Tutup Terminal"
+              >
+                <i class="fas fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Output & Input Terminal -->
+          <div
+            id="terminal-output"
+            class="flex-1 p-3 overflow-y-auto text-xs space-y-1 font-mono"
+            onclick="document.getElementById('terminal-input').focus()"
+          >
+            <div class="text-slate-400">
+              Sistem Cyber-IDE v2.0.77 sedia. Taip
+              <span class="text-yellow-400">'help'</span> untuk senarai arahan.
+            </div>
+          </div>
+
+          <div
+            class="px-3 py-1.5 bg-[#05060b] border-t border-[#1e2235]/60 flex items-center text-xs"
+          >
+            <span class="text-emerald-400 mr-2 font-bold"
+              >root@cyber-id:~$</span
+            >
+            <input
+              type="text"
+              id="terminal-input"
+              autocomplete="off"
+              placeholder="Taip arahan (cth: whoami, skills, projects, glitch, clear)..."
+              class="flex-1 bg-transparent text-cyan-300 outline-none"
+            />
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- =====================================================================
+         4. BAR STATUS BAWAH VS CODE (STATUS BAR)
+    ====================================================================== -->
+    <footer
+      class="h-6 bg-[#00f3ff] text-[#05050a] font-bold text-[11px] px-3 flex items-center justify-between shrink-0 z-20"
+    >
+      <div class="flex items-center space-x-3">
+        <span
+          class="flex items-center gap-1 bg-[#05050a] text-[#00f3ff] px-2 py-0.5 rounded-sm"
+        >
+          <i class="fas fa-code-branch text-[10px]"></i> main*
+        </span>
+        <span class="hidden sm:inline"
+          ><i class="far fa-circle-xmark"></i> 0
+          <i class="fas fa-triangle-exclamation ml-1"></i> 0</span
+        >
+        <span class="hidden md:inline text-[#05050a]/80"
+          >MOD: CYBERPUNK_NEON</span
+        >
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <span class="hidden sm:inline">UTF-8</span>
+        <span id="status-lang">JSON</span>
+        <span id="live-clock" class="font-mono">00:00:00</span>
+        <i class="fas fa-bell"></i>
+      </div>
+    </footer>
+
+    <!-- =====================================================================
+         5. MODAL EDIT PROFIL (UNTUK TUKAR NAMA, GELARAN, BIO & GAMBAR)
+    ====================================================================== -->
+    <div
+      id="edit-profile-modal"
+      class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#0a0c16] border-2 border-[#00f3ff] rounded-lg max-w-md w-full p-5 shadow-[0_0_40px_rgba(0,243,255,0.25)] space-y-4"
+      >
+        <div
+          class="flex justify-between items-center border-b border-[#1e2235] pb-2.5"
+        >
+          <h3 class="font-cyber text-sm font-bold text-cyan-400">
+            <i class="fas fa-user-gear mr-1.5"></i> KONFIGURASI IDENTITI PROFIL
+          </h3>
+          <button
+            onclick="closeEditModal()"
+            class="text-slate-400 hover:text-white"
+          >
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1"
+              >Nama Penuh / Kod Nama</label
+            >
+            <input
+              type="text"
+              id="edit-name"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1"
+              >Nama Pengguna (@handle)</label
+            >
+            <input
+              type="text"
+              id="edit-handle"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Gelaran / Kepakaran</label>
+            <input
+              type="text"
+              id="edit-role"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Lokasi</label>
+            <input
+              type="text"
+              id="edit-location"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Bio Ringkas</label>
+            <textarea
+              id="edit-bio"
+              rows="3"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#1e2235]">
+          <button
+            onclick="closeEditModal()"
+            class="px-4 py-2 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs"
+          >
+            Batal
+          </button>
+          <button
+            onclick="saveProfileChanges()"
+            class="cyber-btn px-4 py-2 bg-[#00f3ff] text-[#05050a] font-bold text-xs"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         6. LOGIK JAVASCRIPT INTERAKTIF
+    ====================================================================== -->
+    <script>
+      // Data Profil Lalai (Boleh disunting oleh pengguna)
+      let profileData = {
+        nama: "ARIF HAKIMI",
+        handle: "@cyber_dev_my",
+        gelaran: "Full-Stack Web Developer // Arkitek UI Cyberpunk",
+        lokasi: "Kuala Lumpur, Malaysia",
+        pengalaman: "4+ Tahun Pengalaman",
+        bio: "Membina aplikasi web moden yang pantas, interaktif, dan berestetika futuristik. Pakar dalam menggabungkan seni reka bentuk antaramuka siber dengan kejuruteraan kod yang bersih.",
+        status: "AKTIF // SEDIA UNTUK MISI",
+      };
+
+      // Data Kemahiran
+      const skillsData = [
+        {
+          nama: "HTML5 & Semantik Web",
+          tahap: 96,
+          warna: "from-[#00f3ff] to-blue-500",
+          ikon: "fab fa-html5 text-orange-400",
+        },
+        {
+          nama: "CSS3 / Tailwind / Animasi Siber",
+          tahap: 94,
+          warna: "from-[#ff0055] to-purple-600",
+          ikon: "fab fa-css3-alt text-cyan-400",
+        },
+        {
+          nama: "JavaScript (ES6+) & TypeScript",
+          tahap: 90,
+          warna: "from-[#fcee0a] to-amber-500",
+          ikon: "fab fa-js text-yellow-400",
+        },
+        {
+          nama: "React & Next.js Ecosystem",
+          tahap: 86,
+          warna: "from-[#00ff9d] to-emerald-600",
+          ikon: "fab fa-react text-emerald-400",
+        },
+        {
+          nama: "Node.js & RESTful API",
+          tahap: 82,
+          warna: "from-purple-500 to-[#ff0055]",
+          ikon: "fab fa-node-js text-green-400",
+        },
+        {
+          nama: "Reka Bentuk UI/UX & Prototyping",
+          tahap: 89,
+          warna: "from-[#00f3ff] to-[#ff0055]",
+          ikon: "fas fa-bezier-curve text-pink-400",
+        },
+      ];
+
+      // Data Projek
+      const projectsData = [
+        {
+          tajuk: "NEON-GRID DASHBOARD",
+          kod: "PRJ-01",
+          penerangan:
+            "Sistem pemantauan pelayan masa nyata dengan visualisasi data holografik dan amaran automatik.",
+          teknologi: ["HTML", "Tailwind", "Chart.js"],
+          warnaBadge: "text-[#00f3ff] border-[#00f3ff]/40 bg-[#00f3ff]/10",
+        },
+        {
+          tajuk: "SYNTH-CHAT ENCRYPTED",
+          kod: "PRJ-02",
+          penerangan:
+            "Aplikasi pemesejan pantas berasaskan web dengan penyulitan hujung-ke-hujung dan tema terminal.",
+          teknologi: ["JavaScript", "WebSocket", "Node.js"],
+          warnaBadge: "text-[#ff0055] border-[#ff0055]/40 bg-[#ff0055]/10",
+        },
+        {
+          tajuk: "CYBER-COMMERCE STORE",
+          kod: "PRJ-03",
+          penerangan:
+            "Platform e-dagang perkakasan futuristik dengan troli interaktif dan animasi 3D ringan.",
+          teknologi: ["React", "CSS Grid", "Stripe API"],
+          warnaBadge: "text-[#fcee0a] border-[#fcee0a]/40 bg-[#fcee0a]/10",
+        },
+      ];
+
+      // Inisialisasi Apabila Halaman Dimuatkan
+      document.addEventListener("DOMContentLoaded", () => {
+        renderProfileUI();
+        renderSkills();
+        renderProjects();
+        startClock();
+        setupPhotoUpload();
+        setupTerminal();
+        setupCursorGlow();
+        setupMobileSidebar();
+      });
+
+      // 1. Papar Data Profil & Kod JSON Berwarna
+      function renderProfileUI() {
+        document.getElementById("display-name").textContent = profileData.nama;
+        document.getElementById("display-handle").textContent =
+          profileData.handle;
+        document.getElementById("display-role").textContent =
+          profileData.gelaran;
+        document.getElementById("display-location").textContent =
+          profileData.lokasi;
+        document.getElementById("display-bio").textContent = profileData.bio;
+
+        const jsonViewer = document.getElementById("json-code-viewer");
+        jsonViewer.innerHTML = `{
+  <span class="syn-key">"identiti"</span>: {
+    <span class="syn-key">"nama"</span>: <span class="syn-str">"${escapeHtml(profileData.nama)}"</span>,
+    <span class="syn-key">"pengguna"</span>: <span class="syn-str">"${escapeHtml(profileData.handle)}"</span>,
+    <span class="syn-key">"peranan"</span>: <span class="syn-str">"${escapeHtml(profileData.gelaran)}"</span>,
+    <span class="syn-key">"lokasi"</span>: <span class="syn-str">"${escapeHtml(profileData.lokasi)}"</span>,
+    <span class="syn-key">"sediaBekerja"</span>: <span class="syn-bool">true</span>,
+    <span class="syn-key">"tahapKuasa"</span>: <span class="syn-num">9000</span>
+  }
+}`;
+      }
+
+      // 2. Muat Naik Gambar Profil dari Peranti Pengguna
+      function setupPhotoUpload() {
+        const input = document.getElementById("photo-upload-input");
+        const imgEl = document.getElementById("profile-image");
+        const svgEl = document.getElementById("default-cyber-avatar");
+
+        input.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = function (event) {
+            imgEl.src = event.target.result;
+            imgEl.classList.remove("hidden");
+            svgEl.classList.add("hidden");
+            logToTerminal(
+              `Gambar profil baharu dimuat naik: ${file.name} (${Math.round(file.size / 1024)} KB)`,
+              "text-emerald-400",
+            );
+            triggerGlitchBurst();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function resetDefaultAvatar() {
+        const imgEl = document.getElementById("profile-image");
+        const svgEl = document.getElementById("default-cyber-avatar");
+        imgEl.src = "";
+        imgEl.classList.add("hidden");
+        svgEl.classList.remove("hidden");
+        logToTerminal("Avatar siber lalai dipulihkan.", "text-cyan-400");
+      }
+
+      // 3. Penukaran Tab Fail VS Code
+      function switchTab(fileName) {
+        // Sembunyikan semua paparan
+        document
+          .querySelectorAll(".tab-view")
+          .forEach((el) => el.classList.add("hidden"));
+        // Papar tab yang dipilih
+        const targetView = document.getElementById(`view-${fileName}`);
+        if (targetView) targetView.classList.remove("hidden");
+
+        // Kemaskini gaya tab atas
+        document.querySelectorAll(".vscode-tab").forEach((tab) => {
+          if (tab.dataset.tab === fileName) {
+            tab.classList.add("active");
+            tab.classList.remove("text-slate-400");
+          } else {
+            tab.classList.remove("active");
+            tab.classList.add("text-slate-400");
+          }
+        });
+
+        // Kemaskini gaya fail dalam sidebar
+        document.querySelectorAll(".sidebar-file").forEach((btn) => {
+          if (btn.dataset.file === fileName) {
+            btn.className =
+              "sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 bg-[#00f3ff]/10 text-cyan-300 border-l-2 border-[#00f3ff]";
+          } else {
+            btn.className =
+              "sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200";
+          }
+        });
+
+        // Kemaskini tajuk tetingkap, breadcrumb & bahasa status bar
+        document.getElementById("window-title-text").textContent =
+          `${fileName} — Cyber-IDE v2077`;
+        document.getElementById("breadcrumb-file").textContent = fileName;
+
+        const extMap = {
+          "profil_saya.json": "JSON",
+          "kemahiran.ts": "TypeScript",
+          "projek.tsx": "TypeScript JSX",
+          "hubungi.sh": "Shell Script",
+        };
+        document.getElementById("status-lang").textContent =
+          extMap[fileName] || "TEXT";
+
+        // Tutup sidebar mudah alih selepas memilih fail
+        if (window.innerWidth < 768) {
+          document.getElementById("sidebar-explorer").classList.add("hidden");
+        }
+      }
+
+      // 4. Jana Kad Kemahiran
+      function renderSkills() {
+        const container = document.getElementById("skills-container");
+        container.innerHTML = skillsData
+          .map(
+            (skill) => `
+                <div class="bg-[#080a12] border border-[#1e2235] hover:border-[#00f3ff]/50 p-4 rounded-lg transition">
+                    <div class="flex justify-between items-center mb-2 text-xs">
+                        <span class="font-bold text-slate-200 flex items-center gap-2">
+                            <i class="${skill.ikon} text-sm"></i> ${skill.nama}
+                        </span>
+                        <span class="text-cyan-400 font-bold">${skill.tahap}%</span>
+                    </div>
+                    <div class="w-full bg-[#121629] h-2 rounded-full overflow-hidden p-[1px]">
+                        <div class="bg-gradient-to-r ${skill.warna} h-full rounded-full" style="width: ${skill.tahap}%"></div>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      // 5. Jana Kad Projek
+      function renderProjects() {
+        const container = document.getElementById("projects-container");
+        container.innerHTML = projectsData
+          .map(
+            (proj) => `
+                <div class="bg-[#080a12] border border-[#1e2235] hover:border-[#ff0055]/60 rounded-lg p-5 flex flex-col justify-between transition group">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 border rounded ${proj.warnaBadge}">${proj.kod}</span>
+                            <i class="fas fa-arrow-up-right-from-square text-xs text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <h3 class="font-cyber text-sm font-bold text-white group-hover:text-[#00f3ff] transition mb-2">${proj.tajuk}</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed mb-4">${proj.penerangan}</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${proj.teknologi.map((t) => `<span class="text-[10px] bg-[#111526] text-slate-300 px-2 py-0.5 rounded border border-slate-800">${t}</span>`).join("")}
+                        </div>
+                        <button onclick="runProjectDemo('${proj.tajuk}')" class="w-full py-1.5 bg-[#111526] hover:bg-[#00f3ff] text-cyan-400 hover:text-[#05050a] border border-[#00f3ff]/40 rounded text-xs font-bold transition">
+                            <i class="fas fa-play mr-1 text-[10px]"></i> Jalankan Pratonton
+                        </button>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function runProjectDemo(title) {
+        const term = document.getElementById("terminal-panel");
+        term.classList.remove("hidden");
+        logToTerminal(
+          `> Memulakan kompilasi untuk [${title}]...`,
+          "text-yellow-400",
+        );
+        setTimeout(() => {
+          logToTerminal(
+            `✔ Pelayan pembangunan aktif di https://cyber-preview.local/${title.toLowerCase().replace(/\s+/g, "-")}`,
+            "text-emerald-400",
+          );
+        }, 400);
+      }
+
+      // 6. Modal Edit Profil
+      function openEditModal() {
+        document.getElementById("edit-name").value = profileData.nama;
+        document.getElementById("edit-handle").value = profileData.handle;
+        document.getElementById("edit-role").value = profileData.gelaran;
+        document.getElementById("edit-location").value = profileData.lokasi;
+        document.getElementById("edit-bio").value = profileData.bio;
+
+        const modal = document.getElementById("edit-profile-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById("edit-profile-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function saveProfileChanges() {
+        profileData.nama =
+          document.getElementById("edit-name").value.trim() || profileData.nama;
+        profileData.handle =
+          document.getElementById("edit-handle").value.trim() ||
+          profileData.handle;
+        profileData.gelaran =
+          document.getElementById("edit-role").value.trim() ||
+          profileData.gelaran;
+        profileData.lokasi =
+          document.getElementById("edit-location").value.trim() ||
+          profileData.lokasi;
+        profileData.bio =
+          document.getElementById("edit-bio").value.trim() || profileData.bio;
+
+        renderProfileUI();
+        closeEditModal();
+        triggerGlitchBurst();
+        logToTerminal(
+          "Profil pembangun berjaya dikemaskini dan disegerakkan ke profil_saya.json.",
+          "text-emerald-400",
+        );
+      }
+
+      // 7. Terminal Interaktif
+      function setupTerminal() {
+        const input = document.getElementById("terminal-input");
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            const cmd = input.value.trim();
+            if (!cmd) return;
+            logToTerminal(`root@cyber-id:~$ ${cmd}`, "text-white font-bold");
+            processCommand(cmd.toLowerCase());
+            input.value = "";
+          }
+        });
+      }
+
+      function processCommand(cmd) {
+        switch (cmd) {
+          case "help":
+            logToTerminal(
+              "Arahan tersedia: whoami, skills, projects, contact, glitch, clear",
+              "text-cyan-400",
+            );
+            break;
+          case "whoami":
+            logToTerminal(
+              `${profileData.nama} (${profileData.handle}) — ${profileData.gelaran}`,
+              "text-yellow-300",
+            );
+            break;
+          case "skills":
+            switchTab("kemahiran.ts");
+            logToTerminal("Membuka fail kemahiran.ts...", "text-emerald-400");
+            break;
+          case "projects":
+            switchTab("projek.tsx");
+            logToTerminal("Membuka fail projek.tsx...", "text-emerald-400");
+            break;
+          case "contact":
+            switchTab("hubungi.sh");
+            logToTerminal(
+              "Membuka saluran komunikasi hubungi.sh...",
+              "text-emerald-400",
+            );
+            break;
+          case "glitch":
+            triggerGlitchBurst();
+            logToTerminal(
+              "⚡ Lonjakan voltan siber diaktifkan!",
+              "text-pink-500",
+            );
+            break;
+          case "clear":
+            document.getElementById("terminal-output").innerHTML = "";
+            break;
+          default:
+            logToTerminal(
+              `Arahan tidak dikenali: '${cmd}'. Taip 'help' untuk bantuan.`,
+              "text-rose-400",
+            );
+        }
+      }
+
+      function logToTerminal(text, colorClass = "text-slate-300") {
+        const output = document.getElementById("terminal-output");
+        const line = document.createElement("div");
+        line.className = colorClass;
+        line.textContent = text;
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+      }
+
+      function toggleTerminal() {
+        const term = document.getElementById("terminal-panel");
+        term.classList.toggle("hidden");
+      }
+
+      // 8. Borang Hubungi
+      document
+        .getElementById("contact-form")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nama = document.getElementById("sender-name").value;
+          const feedback = document.getElementById("contact-feedback");
+          feedback.textContent = `✔ Transmisi daripada ${nama} berjaya dihantar ke pelayan!`;
+          feedback.classList.remove("hidden");
+          logToTerminal(
+            `[TRANSMISI MASUK] Mesej baharu diterima daripada ${nama}.`,
+            "text-emerald-400",
+          );
+          e.target.reset();
+        });
+
+      // 9. Salin Kod JSON
+      function copyProfileJson() {
+        const text = JSON.stringify(profileData, null, 2);
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+
+        const label = document.getElementById("copy-json-text");
+        label.textContent = "Disalin!";
+        setTimeout(() => (label.textContent = "Salin Kod"), 2000);
+      }
+
+      // 10. Kesan Visual Tambahan (Glitch Burst, Jam Langsung, Cahaya Kursor, Sidebar Mobile)
+      function triggerGlitchBurst() {
+        const targets = document.querySelectorAll(".glitch-target");
+        targets.forEach((el) => el.classList.add("force-glitch"));
+        setTimeout(() => {
+          targets.forEach((el) => el.classList.remove("force-glitch"));
+        }, 600);
+      }
+
+      function startClock() {
+        const clockEl = document.getElementById("live-clock");
+        setInterval(() => {
+          const now = new Date();
+          clockEl.textContent = now.toTimeString().split(" ")[0];
+        }, 1000);
+      }
+
+      function setupCursorGlow() {
+        const glow = document.getElementById("cursor-glow");
+        document.addEventListener("mousemove", (e) => {
+          glow.style.left = e.clientX + "px";
+          glow.style.top = e.clientY + "px";
+        });
+      }
+
+      function setupMobileSidebar() {
+        const btn = document.getElementById("mobile-sidebar-btn");
+        const sidebar = document.getElementById("sidebar-explorer");
+        btn.addEventListener("click", () => {
+          sidebar.classList.toggle("hidden");
+        });
+      }
+
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar-explorer");
+        sidebar.classList.toggle("hidden");
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+    </script>
+  </body>
+</html>
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>profil_saya.tsx — Cyberpunk VS Code IDE</title>
+    <!-- Tailwind CSS untuk susun atur responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono & Orbitron untuk estetika kod & cyberpunk -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Orbitron:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font Awesome untuk ikon VS Code & Siber -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --bg-void: #05050a;
+        --bg-panel: #0a0b12;
+        --bg-editor: #0d0f1a;
+        --bg-tab-inactive: #080910;
+        --border-neon: #1e2235;
+        --cyan: #00f3ff;
+        --magenta: #ff0055;
+        --yellow: #fcee0a;
+        --green: #00ff9d;
+        --purple: #bd00ff;
+        --text-main: #e2e8f0;
+        --text-muted: #64748b;
+      }
+
+      * {
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: var(--cyan) var(--bg-panel);
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--bg-panel);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(0, 243, 255, 0.4);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--cyan);
+      }
+
+      body {
+        background-color: var(--bg-void);
+        color: var(--text-main);
+        font-family: "JetBrains Mono", monospace;
+        overflow-x: hidden;
+        margin: 0;
+        padding: 0;
+      }
+
+      .font-cyber {
+        font-family: "Orbitron", sans-serif;
+      }
+
+      /* Kesan Garis Imbasan (Scanlines) */
+      .scanlines::before {
+        content: " ";
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background:
+          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+          linear-gradient(
+            90deg,
+            rgba(255, 0, 0, 0.03),
+            rgba(0, 255, 0, 0.01),
+            rgba(0, 0, 255, 0.03)
+          );
+        z-index: 9998;
+        background-size:
+          100% 3px,
+          6px 100%;
+        pointer-events: none;
+      }
+
+      /* Bingkai Avatar Holografik Cyberpunk */
+      .cyber-avatar-frame {
+        position: relative;
+        clip-path: polygon(
+          0 15px,
+          15px 0,
+          calc(100% - 15px) 0,
+          100% 15px,
+          100% calc(100% - 15px),
+          calc(100% - 15px) 100%,
+          15px 100%,
+          0 calc(100% - 15px)
+        );
+        background: linear-gradient(
+          135deg,
+          var(--cyan),
+          var(--magenta),
+          var(--yellow)
+        );
+        padding: 3px;
+        box-shadow: 0 0 25px rgba(0, 243, 255, 0.35);
+        transition:
+          transform 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+
+      .cyber-avatar-frame:hover {
+        box-shadow: 0 0 35px rgba(255, 0, 85, 0.6);
+        transform: scale(1.02);
+      }
+
+      .cyber-avatar-inner {
+        clip-path: polygon(
+          0 14px,
+          14px 0,
+          calc(100% - 14px) 0,
+          100% 14px,
+          100% calc(100% - 14px),
+          calc(100% - 14px) 100%,
+          14px 100%,
+          0 calc(100% - 14px)
+        );
+        background: #090b14;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Kesan Glitch pada Teks & Gambar */
+      @keyframes glitch-anim {
+        0% {
+          transform: translate(0);
+        }
+        20% {
+          transform: translate(-3px, 2px);
+          filter: hue-rotate(90deg);
+        }
+        40% {
+          transform: translate(-2px, -2px);
+        }
+        60% {
+          transform: translate(3px, 1px);
+          filter: hue-rotate(-90deg);
+        }
+        80% {
+          transform: translate(2px, -1px);
+        }
+        100% {
+          transform: translate(0);
+          filter: hue-rotate(0deg);
+        }
+      }
+
+      .glitch-active .glitch-target:hover,
+      .force-glitch {
+        animation: glitch-anim 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both
+          infinite;
+      }
+
+      .neon-text-cyan {
+        color: var(--cyan);
+        text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+      }
+
+      .neon-text-magenta {
+        color: var(--magenta);
+        text-shadow: 0 0 8px rgba(255, 0, 85, 0.6);
+      }
+
+      .neon-text-yellow {
+        color: var(--yellow);
+        text-shadow: 0 0 8px rgba(252, 238, 10, 0.5);
+      }
+
+      .cyber-btn {
+        position: relative;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 10px) 0,
+          100% 10px,
+          100% 100%,
+          10px 100%,
+          0 calc(100% - 10px)
+        );
+        transition: all 0.2s ease;
+      }
+
+      .cyber-btn:hover {
+        filter: brightness(1.2);
+        transform: translateY(-1px);
+      }
+
+      /* Tab VS Code Aktif */
+      .vscode-tab {
+        border-right: 1px solid var(--border-neon);
+        border-top: 2px solid transparent;
+        background-color: var(--bg-tab-inactive);
+        transition: all 0.15s ease;
+      }
+      .vscode-tab.active {
+        background-color: var(--bg-editor);
+        border-top: 2px solid var(--cyan);
+        color: #ffffff;
+      }
+
+      /* Activity Bar VS Code */
+      .activity-icon {
+        border-left: 2px solid transparent;
+        color: var(--text-muted);
+        transition: all 0.2s;
+      }
+      .activity-icon:hover,
+      .activity-icon.active {
+        color: var(--cyan);
+        border-left-color: var(--cyan);
+        background: rgba(0, 243, 255, 0.06);
+      }
+
+      /* Pewarnaan Sintaks Kod */
+      .syn-key {
+        color: #00f3ff;
+      }
+      .syn-str {
+        color: #fcee0a;
+      }
+      .syn-num {
+        color: #ff0055;
+      }
+      .syn-bool {
+        color: #bd00ff;
+      }
+      .syn-com {
+        color: #546e7a;
+        font-style: italic;
+      }
+      .syn-func {
+        color: #00ff9d;
+      }
+      .syn-tag {
+        color: #ff0055;
+      }
+
+      /* Cahaya Kursor Tetikus Halus */
+      #cursor-glow {
+        position: fixed;
+        width: 320px;
+        height: 320px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(0, 243, 255, 0.08) 0%,
+          rgba(255, 0, 85, 0.03) 45%,
+          transparent 70%
+        );
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        transition: opacity 0.3s;
+      }
+    </style>
+  </head>
+  <body
+    class="scanlines glitch-active min-h-screen flex flex-col select-none sm:select-auto"
+  >
+    <!-- Cahaya Kursor Interaktif -->
+    <div id="cursor-glow" class="hidden md:block"></div>
+
+    <!-- =====================================================================
+         1. BAR TAJUK ATAS VS CODE (TOP TITLE BAR)
+    ====================================================================== -->
+    <header
+      class="h-9 bg-[#07080e] border-b border-[#1e2235] flex items-center justify-between px-3 text-xs z-20 shrink-0"
+    >
+      <div class="flex items-center space-x-3">
+        <!-- Butang Kawalan Tetingkap macOS/Cyber -->
+        <div class="flex items-center space-x-1.5">
+          <span
+            class="w-3 h-3 rounded-full bg-[#ff0055] inline-block shadow-[0_0_6px_#ff0055]"
+          ></span>
+          <span
+            class="w-3 h-3 rounded-full bg-[#fcee0a] inline-block shadow-[0_0_6px_#fcee0a]"
+          ></span>
+          <span
+            class="w-3 h-3 rounded-full bg-[#00ff9d] inline-block shadow-[0_0_6px_#00ff9d]"
+          ></span>
+        </div>
+        <!-- Butang Toggle Sidebar untuk Mudah Alih -->
+        <button
+          id="mobile-sidebar-btn"
+          class="md:hidden text-cyan-400 hover:text-white px-1.5 py-0.5 border border-cyan-500/30 rounded"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="hidden sm:flex items-center space-x-3 text-slate-400">
+          <span class="text-cyan-400 font-bold"
+            ><i class="fas fa-terminal mr-1"></i>CYBER-CODE</span
+          >
+          <span class="hover:text-white cursor-pointer">Fail</span>
+          <span class="hover:text-white cursor-pointer">Sunting</span>
+          <span class="hover:text-white cursor-pointer">Paparan</span>
+          <span
+            class="hover:text-white cursor-pointer"
+            onclick="toggleTerminal()"
+            >Terminal</span
+          >
+        </div>
+      </div>
+
+      <!-- Bar Carian / Tajuk Fail Tengah -->
+      <div
+        class="bg-[#0d101d] border border-[#1e2235] px-4 py-1 rounded text-slate-300 flex items-center space-x-2 max-w-[220px] sm:max-w-md truncate"
+      >
+        <i class="fas fa-shield-halved text-[#00f3ff] text-[10px]"></i>
+        <span id="window-title-text" class="truncate"
+          >profil_saya.json — Cyber-IDE v2077</span
+        >
+      </div>
+
+      <!-- Butang Pantas Edit Profil -->
+      <div class="flex items-center space-x-2">
+        <button
+          onclick="openEditModal()"
+          class="bg-[#00f3ff]/10 hover:bg-[#00f3ff]/25 text-[#00f3ff] border border-[#00f3ff]/50 px-2.5 py-0.5 rounded text-[11px] font-semibold transition flex items-center gap-1"
+        >
+          <i class="fas fa-user-pen"></i>
+          <span class="hidden sm:inline">Edit Profil</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         2. RUANG KERJA UTAMA VS CODE (ACTIVITY BAR + SIDEBAR + EDITOR)
+    ====================================================================== -->
+    <div class="flex-1 flex overflow-hidden relative z-10">
+      <!-- A. ACTIVITY BAR (KIRI SEKALI) -->
+      <aside
+        class="w-12 bg-[#07080e] border-r border-[#1e2235] flex flex-col items-center justify-between py-2 shrink-0 z-30"
+      >
+        <div class="flex flex-col space-y-2 w-full">
+          <button
+            onclick="toggleSidebar('explorer')"
+            id="act-explorer"
+            class="activity-icon active w-full py-3 flex justify-center items-center relative"
+            title="Penjelajah Fail (Explorer)"
+          >
+            <i class="far fa-copy text-lg"></i>
+          </button>
+          <button
+            onclick="openEditModal()"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Kemaskini Maklumat & Gambar"
+          >
+            <i class="fas fa-id-card-clip text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('projek.tsx')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Repositori Projek"
+          >
+            <i class="fas fa-code-branch text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('kemahiran.ts')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Modul Kemahiran"
+          >
+            <i class="fas fa-microchip text-lg"></i>
+          </button>
+          <button
+            onclick="toggleTerminal()"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Buka/Tutup Terminal"
+          >
+            <i class="fas fa-terminal text-lg"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col space-y-2 w-full">
+          <button
+            onclick="triggerGlitchBurst()"
+            class="activity-icon w-full py-3 flex justify-center items-center text-pink-500 hover:text-pink-400"
+            title="Aktifkan Mod Glitch"
+          >
+            <i class="fas fa-bolt text-lg"></i>
+          </button>
+          <button
+            onclick="switchTab('hubungi.sh')"
+            class="activity-icon w-full py-3 flex justify-center items-center"
+            title="Hubungi Saya"
+          >
+            <i class="fas fa-satellite-dish text-lg"></i>
+          </button>
+        </div>
+      </aside>
+
+      <!-- B. SIDEBAR PENJELAJAH FAIL (FILE EXPLORER) -->
+      <aside
+        id="sidebar-explorer"
+        class="w-60 bg-[#0a0b12] border-r border-[#1e2235] flex flex-col shrink-0 transition-all duration-200 absolute md:relative inset-y-0 left-12 md:left-0 z-20 hidden md:flex"
+      >
+        <div
+          class="px-4 py-2.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase flex justify-between items-center border-b border-[#1e2235]"
+        >
+          <span>PENJELAJAH FAIL</span>
+          <span class="text-[10px] text-[#00f3ff]">CYBER-OS</span>
+        </div>
+
+        <!-- Folder Projek -->
+        <div class="p-2 text-xs">
+          <div
+            class="flex items-center space-x-1.5 text-slate-300 font-bold py-1 px-1 cursor-pointer"
+          >
+            <i class="fas fa-chevron-down text-[10px] text-cyan-400"></i>
+            <i class="fas fa-folder-open text-yellow-400"></i>
+            <span>IDENTITI-PEMBANGUN</span>
+          </div>
+
+          <!-- Senarai Fail -->
+          <ul class="mt-1 space-y-0.5 pl-3">
+            <li>
+              <button
+                onclick="switchTab('profil_saya.json')"
+                data-file="profil_saya.json"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 bg-[#00f3ff]/10 text-cyan-300 border-l-2 border-[#00f3ff]"
+              >
+                <i class="fas fa-brackets-curly text-yellow-400 text-xs"></i>
+                <span>profil_saya.json</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('kemahiran.ts')"
+                data-file="kemahiran.ts"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fas fa-file-code text-cyan-400 text-xs"></i>
+                <span>kemahiran.ts</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('projek.tsx')"
+                data-file="projek.tsx"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fab fa-react text-pink-500 text-xs"></i>
+                <span>projek.tsx</span>
+              </button>
+            </li>
+            <li>
+              <button
+                onclick="switchTab('hubungi.sh')"
+                data-file="hubungi.sh"
+                class="sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              >
+                <i class="fas fa-terminal text-emerald-400 text-xs"></i>
+                <span>hubungi.sh</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Panel Status Sistem Mini dalam Sidebar -->
+        <div
+          class="mt-auto p-3 border-t border-[#1e2235] bg-[#07080e]/70 text-[11px]"
+        >
+          <div class="flex justify-between text-slate-400 mb-1">
+            <span>STATUS RANGKAIAN</span>
+            <span class="text-emerald-400 font-bold">● AKTIF</span>
+          </div>
+          <div
+            class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-2"
+          >
+            <div
+              class="bg-gradient-to-r from-[#00f3ff] to-[#ff0055] h-full w-[88%]"
+            ></div>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">
+            Klik <span class="text-cyan-400">"Muat Naik Gambar"</span> pada kad
+            profil untuk menukar foto anda secara langsung.
+          </p>
+        </div>
+      </aside>
+
+      <!-- C. KAWASAN EDITOR UTAMA & TERMINAL -->
+      <main class="flex-1 flex flex-col bg-[#0d0f1a] overflow-hidden relative">
+        <!-- Bar Tab Fail VS Code -->
+        <div
+          class="h-9 bg-[#080910] border-b border-[#1e2235] flex items-center overflow-x-auto shrink-0"
+        >
+          <button
+            onclick="switchTab('profil_saya.json')"
+            data-tab="profil_saya.json"
+            class="vscode-tab active h-full px-4 flex items-center space-x-2 text-xs shrink-0"
+          >
+            <i class="fas fa-code text-yellow-400"></i>
+            <span>profil_saya.json</span>
+            <span class="text-[10px] text-slate-500 hover:text-white ml-2"
+              >●</span
+            >
+          </button>
+          <button
+            onclick="switchTab('kemahiran.ts')"
+            data-tab="kemahiran.ts"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fas fa-file-code text-cyan-400"></i>
+            <span>kemahiran.ts</span>
+          </button>
+          <button
+            onclick="switchTab('projek.tsx')"
+            data-tab="projek.tsx"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fab fa-react text-pink-500"></i>
+            <span>projek.tsx</span>
+          </button>
+          <button
+            onclick="switchTab('hubungi.sh')"
+            data-tab="hubungi.sh"
+            class="vscode-tab h-full px-4 flex items-center space-x-2 text-xs text-slate-400 shrink-0"
+          >
+            <i class="fas fa-terminal text-emerald-400"></i>
+            <span>hubungi.sh</span>
+          </button>
+        </div>
+
+        <!-- Breadcrumb Path -->
+        <div
+          class="h-6 bg-[#0d0f1a] border-b border-[#1e2235]/60 px-4 flex items-center space-x-2 text-[11px] text-slate-500 shrink-0"
+        >
+          <span>identiti-pembangun</span>
+          <i class="fas fa-chevron-right text-[9px]"></i>
+          <span id="breadcrumb-file" class="text-cyan-400"
+            >profil_saya.json</span
+          >
+        </div>
+
+        <!-- KANDUNGAN EDITOR (BOLEH SKROL) -->
+        <div
+          id="editor-scroll-area"
+          class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 relative"
+        >
+          <!-- =========================================================
+                     PAPARAN 1: profil_saya.json (PROFIL UTAMA + GAMBAR + KOD)
+                ========================================================== -->
+          <section
+            id="view-profil_saya.json"
+            class="tab-view space-y-6 max-w-5xl mx-auto"
+          >
+            <!-- KAD IDENTITI SIBER (HOLOGRAPHIC PROFILE CARD) -->
+            <div
+              class="bg-[#090b14] border border-[#00f3ff]/40 rounded-lg p-5 sm:p-6 shadow-[0_0_30px_rgba(0,243,255,0.08)] relative overflow-hidden"
+            >
+              <!-- Jalur Hiasan Sudut -->
+              <div
+                class="absolute top-0 right-0 bg-[#ff0055] text-white text-[10px] font-bold px-3 py-0.5 tracking-widest uppercase"
+              >
+                ID SIBER // TAHAP AKSES: ROOT
+              </div>
+
+              <div
+                class="flex flex-col md:flex-row items-center md:items-start gap-6"
+              >
+                <!-- BAHAGIAN GAMBAR PROFIL & MUAT NAIK -->
+                <div class="flex flex-col items-center shrink-0">
+                  <div
+                    class="cyber-avatar-frame w-40 h-40 sm:w-44 sm:h-44 glitch-target"
+                  >
+                    <div
+                      class="cyber-avatar-inner w-full h-full flex items-center justify-center"
+                    >
+                      <!-- Gambar Profil (Default SVG Cyber Avatar atau Gambar Muat Naik) -->
+                      <img
+                        id="profile-image"
+                        src=""
+                        alt="Gambar Profil Siber"
+                        class="w-full h-full object-cover hidden"
+                      />
+
+                      <!-- Avatar SVG Default Cyberpunk -->
+                      <svg
+                        id="default-cyber-avatar"
+                        viewBox="0 0 200 200"
+                        class="w-full h-full bg-[#070a14]"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="cyberGrad"
+                            x1="0%"
+                            y1="0%"
+                            x2="100%"
+                            y2="100%"
+                          >
+                            <stop offset="0%" stop-color="#00f3ff" />
+                            <stop offset="50%" stop-color="#bd00ff" />
+                            <stop offset="100%" stop-color="#ff0055" />
+                          </linearGradient>
+                        </defs>
+                        <!-- Grid Latar -->
+                        <path
+                          d="M0 40 H200 M0 80 H200 M0 120 H200 M0 160 H200 M40 0 V200 M80 0 V200 M120 0 V200 M160 0 V200"
+                          stroke="#00f3ff"
+                          stroke-opacity="0.12"
+                          stroke-width="1"
+                        />
+                        <!-- Siluet Bahu & Jaket Cyber -->
+                        <path
+                          d="M30 200 C35 155, 65 145, 100 145 C135 145, 165 155, 170 200 Z"
+                          fill="#11162b"
+                          stroke="#00f3ff"
+                          stroke-width="2"
+                        />
+                        <path
+                          d="M65 148 L100 185 L135 148"
+                          fill="none"
+                          stroke="#ff0055"
+                          stroke-width="2.5"
+                        />
+                        <!-- Kepala / Topeng Siber -->
+                        <rect
+                          x="64"
+                          y="45"
+                          width="72"
+                          height="86"
+                          rx="22"
+                          fill="#0d1224"
+                          stroke="url(#cyberGrad)"
+                          stroke-width="3"
+                        />
+                        <!-- Visor Neon -->
+                        <rect
+                          x="70"
+                          y="72"
+                          width="60"
+                          height="18"
+                          rx="4"
+                          fill="#00f3ff"
+                          fill-opacity="0.85"
+                        />
+                        <line
+                          x1="75"
+                          y1="81"
+                          x2="125"
+                          y2="81"
+                          stroke="#05050a"
+                          stroke-width="2"
+                        />
+                        <!-- Antena / Telinga Siber -->
+                        <rect
+                          x="54"
+                          y="68"
+                          width="8"
+                          height="32"
+                          rx="2"
+                          fill="#ff0055"
+                        />
+                        <rect
+                          x="138"
+                          y="68"
+                          width="8"
+                          height="32"
+                          rx="2"
+                          fill="#ff0055"
+                        />
+                        <line
+                          x1="142"
+                          y1="68"
+                          x2="142"
+                          y2="40"
+                          stroke="#fcee0a"
+                          stroke-width="2"
+                        />
+                        <circle cx="142" cy="38" r="3" fill="#fcee0a" />
+                        <!-- Teks HUD -->
+                        <text
+                          x="100"
+                          y="116"
+                          font-family="monospace"
+                          font-size="9"
+                          fill="#00f3ff"
+                          text-anchor="middle"
+                        >
+                          SYS.DEV_01
+                        </text>
+                      </svg>
+
+                      <!-- Lencana Status Online -->
+                      <div
+                        class="absolute bottom-2 right-2 bg-[#05050a]/90 border border-emerald-400 px-2 py-0.5 rounded text-[10px] text-emerald-400 flex items-center gap-1"
+                      >
+                        <span
+                          class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
+                        ></span>
+                        <span>ONLINE</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Input Fail Tersembunyi + Butang Muat Naik Gambar -->
+                  <input
+                    type="file"
+                    id="photo-upload-input"
+                    accept="image/*"
+                    class="hidden"
+                  />
+                  <div class="mt-3 flex gap-2">
+                    <button
+                      onclick="
+                        document.getElementById('photo-upload-input').click()
+                      "
+                      class="cyber-btn bg-[#00f3ff] text-[#05050a] font-bold text-xs px-3.5 py-2 flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,243,255,0.4)]"
+                    >
+                      <i class="fas fa-camera"></i>
+                      <span>Muat Naik Gambar</span>
+                    </button>
+                    <button
+                      onclick="resetDefaultAvatar()"
+                      title="Set Semula Avatar"
+                      class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-2.5 py-2 rounded text-xs"
+                    >
+                      <i class="fas fa-rotate-left"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- MAKLUMAT IDENTITI PEMBANGUN -->
+                <div class="flex-1 text-center md:text-left space-y-3">
+                  <div
+                    class="inline-block bg-[#fcee0a]/10 border border-[#fcee0a]/40 text-[#fcee0a] text-[11px] px-2.5 py-0.5 rounded"
+                  >
+                    <i class="fas fa-bolt mr-1"></i>
+                    <span id="display-handle">@cyber_dev_my</span>
+                  </div>
+
+                  <h1
+                    id="display-name"
+                    class="font-cyber text-2xl sm:text-3xl font-black tracking-wide text-white glitch-target"
+                  >
+                    ARIF HAKIMI
+                  </h1>
+
+                  <p
+                    id="display-role"
+                    class="text-sm sm:text-base font-semibold neon-text-cyan"
+                  >
+                    Full-Stack Web Developer // Arkitek UI Cyberpunk
+                  </p>
+
+                  <p
+                    id="display-bio"
+                    class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl"
+                  >
+                    Membina aplikasi web moden yang pantas, interaktif, dan
+                    berestetika futuristik. Pakar dalam menggabungkan seni reka
+                    bentuk antaramuka siber dengan kejuruteraan kod yang bersih.
+                  </p>
+
+                  <!-- Meta Info (Lokasi, Pengalaman, Status) -->
+                  <div
+                    class="pt-2 flex flex-wrap justify-center md:justify-start gap-3 text-xs"
+                  >
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-slate-300"
+                    >
+                      <i class="fas fa-location-dot text-[#ff0055]"></i>
+                      <span id="display-location">Kuala Lumpur, Malaysia</span>
+                    </span>
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-slate-300"
+                    >
+                      <i class="fas fa-code text-[#00f3ff]"></i>
+                      <span id="display-exp">4+ Tahun Pengalaman</span>
+                    </span>
+                    <span
+                      class="bg-[#111526] border border-[#1e2235] px-3 py-1.5 rounded flex items-center gap-1.5 text-emerald-400"
+                    >
+                      <i class="fas fa-circle-check"></i>
+                      <span>Sedia Untuk Projek</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAPARAN KOD JSON BERWARNA (VS CODE CODE BLOCK) -->
+            <div
+              class="bg-[#080a12] border border-[#1e2235] rounded-lg overflow-hidden"
+            >
+              <div
+                class="bg-[#0c0f1c] px-4 py-2 border-b border-[#1e2235] flex justify-between items-center text-xs"
+              >
+                <span class="text-slate-400"
+                  ><i class="fas fa-file-code text-yellow-400 mr-1.5"></i
+                  >Struktur Data Profil (JSON Langsung)</span
+                >
+                <button
+                  onclick="copyProfileJson()"
+                  class="text-cyan-400 hover:text-white text-[11px] flex items-center gap-1"
+                >
+                  <i class="far fa-copy"></i>
+                  <span id="copy-json-text">Salin Kod</span>
+                </button>
+              </div>
+              <div class="p-4 overflow-x-auto text-xs sm:text-sm leading-6">
+                <pre id="json-code-viewer" class="font-mono"></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 2: kemahiran.ts (KEMAHIRAN TEKNIKAL & MODUL SIBER)
+                ========================================================== -->
+          <section
+            id="view-kemahiran.ts"
+            class="tab-view hidden space-y-6 max-w-5xl mx-auto"
+          >
+            <div class="border-l-4 border-[#00f3ff] pl-4">
+              <h2 class="font-cyber text-xl font-bold text-white">
+                MODUL_KEMAHIRAN.TS
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                // Diagnostik keupayaan teknikal dan timbunan teknologi utama
+              </p>
+            </div>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 gap-5"
+              id="skills-container"
+            >
+              <!-- Dijana secara dinamik oleh JavaScript -->
+            </div>
+
+            <!-- Blok Kod TypeScript -->
+            <div
+              class="bg-[#080a12] border border-[#1e2235] rounded-lg p-4 text-xs leading-6 overflow-x-auto"
+            >
+              <div class="syn-com">
+                // Eksport konfigurasi kemahiran untuk sistem utama
+              </div>
+              <div>
+                <span class="syn-bool">export const</span>
+                <span class="syn-key">terokaTeknologi</span> = ()
+                <span class="syn-func">=></span> {
+              </div>
+              <div class="pl-4">
+                <span class="syn-bool">return</span> [<span class="syn-str"
+                  >"HTML5"</span
+                >, <span class="syn-str">"CSS3/Tailwind"</span>,
+                <span class="syn-str">"JavaScript ES6+"</span>,
+                <span class="syn-str">"React"</span>,
+                <span class="syn-str">"Node.js"</span>,
+                <span class="syn-str">"UI/UX Cyber"</span>];
+              </div>
+              <div>};</div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 3: projek.tsx (GALERI PROJEK FUTURISTIK)
+                ========================================================== -->
+          <section
+            id="view-projek.tsx"
+            class="tab-view hidden space-y-6 max-w-5xl mx-auto"
+          >
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-l-4 border-[#ff0055] pl-4"
+            >
+              <div>
+                <h2 class="font-cyber text-xl font-bold text-white">
+                  ARKIB_PROJEK.TSX
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">
+                  // Kompilasi sistem & aplikasi yang telah dibangunkan
+                </p>
+              </div>
+              <span
+                class="text-xs bg-[#ff0055]/15 text-[#ff0055] border border-[#ff0055]/40 px-3 py-1 rounded self-start"
+              >
+                3 Binaan Aktif
+              </span>
+            </div>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-3 gap-5"
+              id="projects-container"
+            >
+              <!-- Dijana secara dinamik oleh JavaScript -->
+            </div>
+          </section>
+
+          <!-- =========================================================
+                     PAPARAN 4: hubungi.sh (BORANG TERMINAL & PAUTAN SOSIAL)
+                ========================================================== -->
+          <section
+            id="view-hubungi.sh"
+            class="tab-view hidden space-y-6 max-w-4xl mx-auto"
+          >
+            <div class="border-l-4 border-emerald-400 pl-4">
+              <h2 class="font-cyber text-xl font-bold text-white">
+                SALURAN_KOMUNIKASI.SH
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                // Hantar transmisi mesej terus ke pelayan peribadi saya
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+              <!-- Borang Penghantaran Mesej -->
+              <form
+                id="contact-form"
+                class="md:col-span-3 bg-[#080a12] border border-[#1e2235] p-5 rounded-lg space-y-4"
+              >
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >NAMA_PENGIRIM *</label
+                  >
+                  <input
+                    type="text"
+                    id="sender-name"
+                    required
+                    placeholder="Masukkan nama atau kod panggilan..."
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >ALAMAT_EMEL *</label
+                  >
+                  <input
+                    type="email"
+                    id="sender-email"
+                    required
+                    placeholder="nama@domain.com"
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-cyan-400 mb-1"
+                    >KANDUNGAN_TRANSMISI *</label
+                  >
+                  <textarea
+                    id="sender-msg"
+                    rows="4"
+                    required
+                    placeholder="Tulis mesej atau tawaran kolaborasi anda di sini..."
+                    class="w-full bg-[#0d101d] border border-[#1e2235] focus:border-[#00f3ff] rounded px-3 py-2 text-xs text-white outline-none"
+                  ></textarea>
+                </div>
+                <button
+                  type="submit"
+                  class="cyber-btn w-full bg-gradient-to-r from-[#00f3ff] to-[#00b8d4] text-[#05050a] font-bold py-2.5 text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,243,255,0.3)]"
+                >
+                  <i class="fas fa-paper-plane mr-1.5"></i> Hantar Transmisi
+                  Enkripsi
+                </button>
+                <div
+                  id="contact-feedback"
+                  class="hidden text-xs p-2.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300"
+                ></div>
+              </form>
+
+              <!-- Pautan Rangkaian Sosial -->
+              <div
+                class="md:col-span-2 bg-[#080a12] border border-[#1e2235] p-5 rounded-lg flex flex-col justify-between space-y-4"
+              >
+                <div class="space-y-3">
+                  <h3
+                    class="text-xs font-bold text-yellow-400 uppercase tracking-wider"
+                  >
+                    NOD RANGKAIAN SOSIAL
+                  </h3>
+                  <a
+                    href="#github"
+                    onclick="
+                      logToTerminal('Membuka pautan GitHub...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-cyan-400 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-github text-base text-white"></i>
+                      GitHub</span
+                    >
+                    <span class="text-slate-500">@cyber-dev</span>
+                  </a>
+                  <a
+                    href="#linkedin"
+                    onclick="
+                      logToTerminal('Membuka pautan LinkedIn...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-cyan-400 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-linkedin text-base text-[#00f3ff]"></i>
+                      LinkedIn</span
+                    >
+                    <span class="text-slate-500">/in/cyberdev</span>
+                  </a>
+                  <a
+                    href="#instagram"
+                    onclick="
+                      logToTerminal('Membuka pautan Instagram...');
+                      return false;
+                    "
+                    class="flex items-center justify-between p-2.5 rounded bg-[#0d101d] hover:bg-[#151a2e] border border-[#1e2235] hover:border-pink-500 transition text-xs"
+                  >
+                    <span class="flex items-center gap-2.5"
+                      ><i class="fab fa-instagram text-base text-[#ff0055]"></i>
+                      Instagram</span
+                    >
+                    <span class="text-slate-500">@cyber.ui</span>
+                  </a>
+                </div>
+
+                <div
+                  class="p-3 rounded bg-[#0d101d] border border-dashed border-slate-700 text-[11px] text-slate-400"
+                >
+                  <span class="text-yellow-400 font-bold">TIP TERMINAL:</span>
+                  Taip <code class="text-cyan-400">help</code> pada terminal di
+                  bawah untuk arahan interaktif.
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- =====================================================================
+                 3. PANEL TERMINAL INTERAKTIF VS CODE (BAWAH EDITOR)
+            ====================================================================== -->
+        <div
+          id="terminal-panel"
+          class="h-44 bg-[#07080e] border-t border-[#1e2235] flex flex-col shrink-0 transition-all duration-200"
+        >
+          <!-- Header Terminal -->
+          <div
+            class="h-7 px-4 border-b border-[#1e2235] flex items-center justify-between text-[11px]"
+          >
+            <div class="flex items-center space-x-4">
+              <span
+                class="text-cyan-400 border-b border-cyan-400 py-1 font-semibold"
+                >TERMINAL</span
+              >
+              <span class="text-slate-500 hidden sm:inline">OUTPUT</span>
+              <span class="text-slate-500 hidden sm:inline"
+                >KONSOL NYAHPEPIJAT</span
+              >
+            </div>
+            <div class="flex items-center space-x-2 text-slate-400">
+              <span class="text-[10px] text-slate-500">bash — cyber-zsh</span>
+              <button
+                onclick="toggleTerminal()"
+                class="hover:text-white px-1"
+                title="Tutup Terminal"
+              >
+                <i class="fas fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Output & Input Terminal -->
+          <div
+            id="terminal-output"
+            class="flex-1 p-3 overflow-y-auto text-xs space-y-1 font-mono"
+            onclick="document.getElementById('terminal-input').focus()"
+          >
+            <div class="text-slate-400">
+              Sistem Cyber-IDE v2.0.77 sedia. Taip
+              <span class="text-yellow-400">'help'</span> untuk senarai arahan.
+            </div>
+          </div>
+
+          <div
+            class="px-3 py-1.5 bg-[#05060b] border-t border-[#1e2235]/60 flex items-center text-xs"
+          >
+            <span class="text-emerald-400 mr-2 font-bold"
+              >root@cyber-id:~$</span
+            >
+            <input
+              type="text"
+              id="terminal-input"
+              autocomplete="off"
+              placeholder="Taip arahan (cth: whoami, skills, projects, glitch, clear)..."
+              class="flex-1 bg-transparent text-cyan-300 outline-none"
+            />
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- =====================================================================
+         4. BAR STATUS BAWAH VS CODE (STATUS BAR)
+    ====================================================================== -->
+    <footer
+      class="h-6 bg-[#00f3ff] text-[#05050a] font-bold text-[11px] px-3 flex items-center justify-between shrink-0 z-20"
+    >
+      <div class="flex items-center space-x-3">
+        <span
+          class="flex items-center gap-1 bg-[#05050a] text-[#00f3ff] px-2 py-0.5 rounded-sm"
+        >
+          <i class="fas fa-code-branch text-[10px]"></i> main*
+        </span>
+        <span class="hidden sm:inline"
+          ><i class="far fa-circle-xmark"></i> 0
+          <i class="fas fa-triangle-exclamation ml-1"></i> 0</span
+        >
+        <span class="hidden md:inline text-[#05050a]/80"
+          >MOD: CYBERPUNK_NEON</span
+        >
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <span class="hidden sm:inline">UTF-8</span>
+        <span id="status-lang">JSON</span>
+        <span id="live-clock" class="font-mono">00:00:00</span>
+        <i class="fas fa-bell"></i>
+      </div>
+    </footer>
+
+    <!-- =====================================================================
+         5. MODAL EDIT PROFIL (UNTUK TUKAR NAMA, GELARAN, BIO & GAMBAR)
+    ====================================================================== -->
+    <div
+      id="edit-profile-modal"
+      class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#0a0c16] border-2 border-[#00f3ff] rounded-lg max-w-md w-full p-5 shadow-[0_0_40px_rgba(0,243,255,0.25)] space-y-4"
+      >
+        <div
+          class="flex justify-between items-center border-b border-[#1e2235] pb-2.5"
+        >
+          <h3 class="font-cyber text-sm font-bold text-cyan-400">
+            <i class="fas fa-user-gear mr-1.5"></i> KONFIGURASI IDENTITI PROFIL
+          </h3>
+          <button
+            onclick="closeEditModal()"
+            class="text-slate-400 hover:text-white"
+          >
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1"
+              >Nama Penuh / Kod Nama</label
+            >
+            <input
+              type="text"
+              id="edit-name"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1"
+              >Nama Pengguna (@handle)</label
+            >
+            <input
+              type="text"
+              id="edit-handle"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Gelaran / Kepakaran</label>
+            <input
+              type="text"
+              id="edit-role"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Lokasi</label>
+            <input
+              type="text"
+              id="edit-location"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Bio Ringkas</label>
+            <textarea
+              id="edit-bio"
+              rows="3"
+              class="w-full bg-[#111526] border border-[#1e2235] focus:border-cyan-400 rounded px-3 py-2 text-white outline-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#1e2235]">
+          <button
+            onclick="closeEditModal()"
+            class="px-4 py-2 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs"
+          >
+            Batal
+          </button>
+          <button
+            onclick="saveProfileChanges()"
+            class="cyber-btn px-4 py-2 bg-[#00f3ff] text-[#05050a] font-bold text-xs"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         6. LOGIK JAVASCRIPT INTERAKTIF
+    ====================================================================== -->
+    <script>
+      // Data Profil Lalai (Boleh disunting oleh pengguna)
+      let profileData = {
+        nama: "ARIF HAKIMI",
+        handle: "@cyber_dev_my",
+        gelaran: "Full-Stack Web Developer // Arkitek UI Cyberpunk",
+        lokasi: "Kuala Lumpur, Malaysia",
+        pengalaman: "4+ Tahun Pengalaman",
+        bio: "Membina aplikasi web moden yang pantas, interaktif, dan berestetika futuristik. Pakar dalam menggabungkan seni reka bentuk antaramuka siber dengan kejuruteraan kod yang bersih.",
+        status: "AKTIF // SEDIA UNTUK MISI",
+      };
+
+      // Data Kemahiran
+      const skillsData = [
+        {
+          nama: "HTML5 & Semantik Web",
+          tahap: 96,
+          warna: "from-[#00f3ff] to-blue-500",
+          ikon: "fab fa-html5 text-orange-400",
+        },
+        {
+          nama: "CSS3 / Tailwind / Animasi Siber",
+          tahap: 94,
+          warna: "from-[#ff0055] to-purple-600",
+          ikon: "fab fa-css3-alt text-cyan-400",
+        },
+        {
+          nama: "JavaScript (ES6+) & TypeScript",
+          tahap: 90,
+          warna: "from-[#fcee0a] to-amber-500",
+          ikon: "fab fa-js text-yellow-400",
+        },
+        {
+          nama: "React & Next.js Ecosystem",
+          tahap: 86,
+          warna: "from-[#00ff9d] to-emerald-600",
+          ikon: "fab fa-react text-emerald-400",
+        },
+        {
+          nama: "Node.js & RESTful API",
+          tahap: 82,
+          warna: "from-purple-500 to-[#ff0055]",
+          ikon: "fab fa-node-js text-green-400",
+        },
+        {
+          nama: "Reka Bentuk UI/UX & Prototyping",
+          tahap: 89,
+          warna: "from-[#00f3ff] to-[#ff0055]",
+          ikon: "fas fa-bezier-curve text-pink-400",
+        },
+      ];
+
+      // Data Projek
+      const projectsData = [
+        {
+          tajuk: "NEON-GRID DASHBOARD",
+          kod: "PRJ-01",
+          penerangan:
+            "Sistem pemantauan pelayan masa nyata dengan visualisasi data holografik dan amaran automatik.",
+          teknologi: ["HTML", "Tailwind", "Chart.js"],
+          warnaBadge: "text-[#00f3ff] border-[#00f3ff]/40 bg-[#00f3ff]/10",
+        },
+        {
+          tajuk: "SYNTH-CHAT ENCRYPTED",
+          kod: "PRJ-02",
+          penerangan:
+            "Aplikasi pemesejan pantas berasaskan web dengan penyulitan hujung-ke-hujung dan tema terminal.",
+          teknologi: ["JavaScript", "WebSocket", "Node.js"],
+          warnaBadge: "text-[#ff0055] border-[#ff0055]/40 bg-[#ff0055]/10",
+        },
+        {
+          tajuk: "CYBER-COMMERCE STORE",
+          kod: "PRJ-03",
+          penerangan:
+            "Platform e-dagang perkakasan futuristik dengan troli interaktif dan animasi 3D ringan.",
+          teknologi: ["React", "CSS Grid", "Stripe API"],
+          warnaBadge: "text-[#fcee0a] border-[#fcee0a]/40 bg-[#fcee0a]/10",
+        },
+      ];
+
+      // Inisialisasi Apabila Halaman Dimuatkan
+      document.addEventListener("DOMContentLoaded", () => {
+        renderProfileUI();
+        renderSkills();
+        renderProjects();
+        startClock();
+        setupPhotoUpload();
+        setupTerminal();
+        setupCursorGlow();
+        setupMobileSidebar();
+      });
+
+      // 1. Papar Data Profil & Kod JSON Berwarna
+      function renderProfileUI() {
+        document.getElementById("display-name").textContent = profileData.nama;
+        document.getElementById("display-handle").textContent =
+          profileData.handle;
+        document.getElementById("display-role").textContent =
+          profileData.gelaran;
+        document.getElementById("display-location").textContent =
+          profileData.lokasi;
+        document.getElementById("display-bio").textContent = profileData.bio;
+
+        const jsonViewer = document.getElementById("json-code-viewer");
+        jsonViewer.innerHTML = `{
+  <span class="syn-key">"identiti"</span>: {
+    <span class="syn-key">"nama"</span>: <span class="syn-str">"${escapeHtml(profileData.nama)}"</span>,
+    <span class="syn-key">"pengguna"</span>: <span class="syn-str">"${escapeHtml(profileData.handle)}"</span>,
+    <span class="syn-key">"peranan"</span>: <span class="syn-str">"${escapeHtml(profileData.gelaran)}"</span>,
+    <span class="syn-key">"lokasi"</span>: <span class="syn-str">"${escapeHtml(profileData.lokasi)}"</span>,
+    <span class="syn-key">"sediaBekerja"</span>: <span class="syn-bool">true</span>,
+    <span class="syn-key">"tahapKuasa"</span>: <span class="syn-num">9000</span>
+  }
+}`;
+      }
+
+      // 2. Muat Naik Gambar Profil dari Peranti Pengguna
+      function setupPhotoUpload() {
+        const input = document.getElementById("photo-upload-input");
+        const imgEl = document.getElementById("profile-image");
+        const svgEl = document.getElementById("default-cyber-avatar");
+
+        input.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = function (event) {
+            imgEl.src = event.target.result;
+            imgEl.classList.remove("hidden");
+            svgEl.classList.add("hidden");
+            logToTerminal(
+              `Gambar profil baharu dimuat naik: ${file.name} (${Math.round(file.size / 1024)} KB)`,
+              "text-emerald-400",
+            );
+            triggerGlitchBurst();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function resetDefaultAvatar() {
+        const imgEl = document.getElementById("profile-image");
+        const svgEl = document.getElementById("default-cyber-avatar");
+        imgEl.src = "";
+        imgEl.classList.add("hidden");
+        svgEl.classList.remove("hidden");
+        logToTerminal("Avatar siber lalai dipulihkan.", "text-cyan-400");
+      }
+
+      // 3. Penukaran Tab Fail VS Code
+      function switchTab(fileName) {
+        // Sembunyikan semua paparan
+        document
+          .querySelectorAll(".tab-view")
+          .forEach((el) => el.classList.add("hidden"));
+        // Papar tab yang dipilih
+        const targetView = document.getElementById(`view-${fileName}`);
+        if (targetView) targetView.classList.remove("hidden");
+
+        // Kemaskini gaya tab atas
+        document.querySelectorAll(".vscode-tab").forEach((tab) => {
+          if (tab.dataset.tab === fileName) {
+            tab.classList.add("active");
+            tab.classList.remove("text-slate-400");
+          } else {
+            tab.classList.remove("active");
+            tab.classList.add("text-slate-400");
+          }
+        });
+
+        // Kemaskini gaya fail dalam sidebar
+        document.querySelectorAll(".sidebar-file").forEach((btn) => {
+          if (btn.dataset.file === fileName) {
+            btn.className =
+              "sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 bg-[#00f3ff]/10 text-cyan-300 border-l-2 border-[#00f3ff]";
+          } else {
+            btn.className =
+              "sidebar-file w-full text-left px-2 py-1.5 rounded flex items-center space-x-2 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200";
+          }
+        });
+
+        // Kemaskini tajuk tetingkap, breadcrumb & bahasa status bar
+        document.getElementById("window-title-text").textContent =
+          `${fileName} — Cyber-IDE v2077`;
+        document.getElementById("breadcrumb-file").textContent = fileName;
+
+        const extMap = {
+          "profil_saya.json": "JSON",
+          "kemahiran.ts": "TypeScript",
+          "projek.tsx": "TypeScript JSX",
+          "hubungi.sh": "Shell Script",
+        };
+        document.getElementById("status-lang").textContent =
+          extMap[fileName] || "TEXT";
+
+        // Tutup sidebar mudah alih selepas memilih fail
+        if (window.innerWidth < 768) {
+          document.getElementById("sidebar-explorer").classList.add("hidden");
+        }
+      }
+
+      // 4. Jana Kad Kemahiran
+      function renderSkills() {
+        const container = document.getElementById("skills-container");
+        container.innerHTML = skillsData
+          .map(
+            (skill) => `
+                <div class="bg-[#080a12] border border-[#1e2235] hover:border-[#00f3ff]/50 p-4 rounded-lg transition">
+                    <div class="flex justify-between items-center mb-2 text-xs">
+                        <span class="font-bold text-slate-200 flex items-center gap-2">
+                            <i class="${skill.ikon} text-sm"></i> ${skill.nama}
+                        </span>
+                        <span class="text-cyan-400 font-bold">${skill.tahap}%</span>
+                    </div>
+                    <div class="w-full bg-[#121629] h-2 rounded-full overflow-hidden p-[1px]">
+                        <div class="bg-gradient-to-r ${skill.warna} h-full rounded-full" style="width: ${skill.tahap}%"></div>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      // 5. Jana Kad Projek
+      function renderProjects() {
+        const container = document.getElementById("projects-container");
+        container.innerHTML = projectsData
+          .map(
+            (proj) => `
+                <div class="bg-[#080a12] border border-[#1e2235] hover:border-[#ff0055]/60 rounded-lg p-5 flex flex-col justify-between transition group">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 border rounded ${proj.warnaBadge}">${proj.kod}</span>
+                            <i class="fas fa-arrow-up-right-from-square text-xs text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <h3 class="font-cyber text-sm font-bold text-white group-hover:text-[#00f3ff] transition mb-2">${proj.tajuk}</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed mb-4">${proj.penerangan}</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${proj.teknologi.map((t) => `<span class="text-[10px] bg-[#111526] text-slate-300 px-2 py-0.5 rounded border border-slate-800">${t}</span>`).join("")}
+                        </div>
+                        <button onclick="runProjectDemo('${proj.tajuk}')" class="w-full py-1.5 bg-[#111526] hover:bg-[#00f3ff] text-cyan-400 hover:text-[#05050a] border border-[#00f3ff]/40 rounded text-xs font-bold transition">
+                            <i class="fas fa-play mr-1 text-[10px]"></i> Jalankan Pratonton
+                        </button>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function runProjectDemo(title) {
+        const term = document.getElementById("terminal-panel");
+        term.classList.remove("hidden");
+        logToTerminal(
+          `> Memulakan kompilasi untuk [${title}]...`,
+          "text-yellow-400",
+        );
+        setTimeout(() => {
+          logToTerminal(
+            `✔ Pelayan pembangunan aktif di https://cyber-preview.local/${title.toLowerCase().replace(/\s+/g, "-")}`,
+            "text-emerald-400",
+          );
+        }, 400);
+      }
+
+      // 6. Modal Edit Profil
+      function openEditModal() {
+        document.getElementById("edit-name").value = profileData.nama;
+        document.getElementById("edit-handle").value = profileData.handle;
+        document.getElementById("edit-role").value = profileData.gelaran;
+        document.getElementById("edit-location").value = profileData.lokasi;
+        document.getElementById("edit-bio").value = profileData.bio;
+
+        const modal = document.getElementById("edit-profile-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById("edit-profile-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function saveProfileChanges() {
+        profileData.nama =
+          document.getElementById("edit-name").value.trim() || profileData.nama;
+        profileData.handle =
+          document.getElementById("edit-handle").value.trim() ||
+          profileData.handle;
+        profileData.gelaran =
+          document.getElementById("edit-role").value.trim() ||
+          profileData.gelaran;
+        profileData.lokasi =
+          document.getElementById("edit-location").value.trim() ||
+          profileData.lokasi;
+        profileData.bio =
+          document.getElementById("edit-bio").value.trim() || profileData.bio;
+
+        renderProfileUI();
+        closeEditModal();
+        triggerGlitchBurst();
+        logToTerminal(
+          "Profil pembangun berjaya dikemaskini dan disegerakkan ke profil_saya.json.",
+          "text-emerald-400",
+        );
+      }
+
+      // 7. Terminal Interaktif
+      function setupTerminal() {
+        const input = document.getElementById("terminal-input");
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            const cmd = input.value.trim();
+            if (!cmd) return;
+            logToTerminal(`root@cyber-id:~$ ${cmd}`, "text-white font-bold");
+            processCommand(cmd.toLowerCase());
+            input.value = "";
+          }
+        });
+      }
+
+      function processCommand(cmd) {
+        switch (cmd) {
+          case "help":
+            logToTerminal(
+              "Arahan tersedia: whoami, skills, projects, contact, glitch, clear",
+              "text-cyan-400",
+            );
+            break;
+          case "whoami":
+            logToTerminal(
+              `${profileData.nama} (${profileData.handle}) — ${profileData.gelaran}`,
+              "text-yellow-300",
+            );
+            break;
+          case "skills":
+            switchTab("kemahiran.ts");
+            logToTerminal("Membuka fail kemahiran.ts...", "text-emerald-400");
+            break;
+          case "projects":
+            switchTab("projek.tsx");
+            logToTerminal("Membuka fail projek.tsx...", "text-emerald-400");
+            break;
+          case "contact":
+            switchTab("hubungi.sh");
+            logToTerminal(
+              "Membuka saluran komunikasi hubungi.sh...",
+              "text-emerald-400",
+            );
+            break;
+          case "glitch":
+            triggerGlitchBurst();
+            logToTerminal(
+              "⚡ Lonjakan voltan siber diaktifkan!",
+              "text-pink-500",
+            );
+            break;
+          case "clear":
+            document.getElementById("terminal-output").innerHTML = "";
+            break;
+          default:
+            logToTerminal(
+              `Arahan tidak dikenali: '${cmd}'. Taip 'help' untuk bantuan.`,
+              "text-rose-400",
+            );
+        }
+      }
+
+      function logToTerminal(text, colorClass = "text-slate-300") {
+        const output = document.getElementById("terminal-output");
+        const line = document.createElement("div");
+        line.className = colorClass;
+        line.textContent = text;
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+      }
+
+      function toggleTerminal() {
+        const term = document.getElementById("terminal-panel");
+        term.classList.toggle("hidden");
+      }
+
+      // 8. Borang Hubungi
+      document
+        .getElementById("contact-form")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nama = document.getElementById("sender-name").value;
+          const feedback = document.getElementById("contact-feedback");
+          feedback.textContent = `✔ Transmisi daripada ${nama} berjaya dihantar ke pelayan!`;
+          feedback.classList.remove("hidden");
+          logToTerminal(
+            `[TRANSMISI MASUK] Mesej baharu diterima daripada ${nama}.`,
+            "text-emerald-400",
+          );
+          e.target.reset();
+        });
+
+      // 9. Salin Kod JSON
+      function copyProfileJson() {
+        const text = JSON.stringify(profileData, null, 2);
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+
+        const label = document.getElementById("copy-json-text");
+        label.textContent = "Disalin!";
+        setTimeout(() => (label.textContent = "Salin Kod"), 2000);
+      }
+
+      // 10. Kesan Visual Tambahan (Glitch Burst, Jam Langsung, Cahaya Kursor, Sidebar Mobile)
+      function triggerGlitchBurst() {
+        const targets = document.querySelectorAll(".glitch-target");
+        targets.forEach((el) => el.classList.add("force-glitch"));
+        setTimeout(() => {
+          targets.forEach((el) => el.classList.remove("force-glitch"));
+        }, 600);
+      }
+
+      function startClock() {
+        const clockEl = document.getElementById("live-clock");
+        setInterval(() => {
+          const now = new Date();
+          clockEl.textContent = now.toTimeString().split(" ")[0];
+        }, 1000);
+      }
+
+      function setupCursorGlow() {
+        const glow = document.getElementById("cursor-glow");
+        document.addEventListener("mousemove", (e) => {
+          glow.style.left = e.clientX + "px";
+          glow.style.top = e.clientY + "px";
+        });
+      }
+
+      function setupMobileSidebar() {
+        const btn = document.getElementById("mobile-sidebar-btn");
+        const sidebar = document.getElementById("sidebar-explorer");
+        btn.addEventListener("click", () => {
+          sidebar.classList.toggle("hidden");
+        });
+      }
+
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar-explorer");
+        sidebar.classList.toggle("hidden");
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+    </script>
+  </body>
+</html>
